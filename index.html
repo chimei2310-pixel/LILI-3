@@ -6,18 +6,18 @@
     <title>醫療服務組排班預班系統</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- SheetJS for Excel Import/Export -->
+    <!-- SheetJS 用於 Excel 匯入、標準範本下載與最新班表匯出 -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
-        body { font-family: 'Inter', sans-serif; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif; }
     </style>
 </head>
 <body class="bg-gradient-to-br from-slate-100 via-indigo-50/40 to-slate-200 text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Top Toast Message Box (Replaces native alert) -->
+    <!-- 頂部訊息提示列（取代原生 alert） -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
-    <!-- Confirm Dialog Modal (Replaces native confirm) -->
+    <!-- 系統確認對話框（取代原生 confirm） -->
     <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 border-2 border-amber-300 transform transition-all">
             <div class="flex items-center space-x-2.5 text-amber-600">
@@ -34,7 +34,7 @@
         </div>
     </div>
 
-    <!-- Top Navigation Header -->
+    <!-- 頂部導覽列 -->
     <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 shadow-xs">
         <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
             <div class="flex items-center space-x-3">
@@ -47,25 +47,21 @@
                 </div>
             </div>
 
-            <!-- Top Right Action Buttons -->
+            <!-- 頂部右側操作區 -->
             <div class="flex flex-wrap items-center gap-2.5">
-                <!-- 雲端同步狀態 -->
                 <span id="cloud-sync-status" class="text-xs font-semibold px-3 py-1.5 rounded-xl border bg-amber-50 text-amber-700 border-amber-200">⏳ 雲端連線中…</span>
-                <!-- User Switcher -->
                 <div class="flex items-center space-x-2.5 bg-blue-50/90 px-4 py-2 rounded-2xl border-2 border-blue-300 shadow-sm hover:border-blue-400 transition">
                     <i class="fa-solid fa-user-gear text-blue-600 text-base"></i>
                     <span class="text-sm font-bold text-slate-800 whitespace-nowrap">當前身分：</span>
                     <select id="user-select" onchange="switchUser()" class="bg-white/90 px-2.5 py-1 rounded-lg border border-blue-200 text-sm sm:text-base font-extrabold text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
-                        <!-- Populated by JS -->
+                        <!-- 由 JS 動態填入 -->
                     </select>
                 </div>
 
-                <!-- 匯入排班名單 -->
                 <button onclick="openImportModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center shadow-sm">
                     <i class="fa-solid fa-users-gear mr-1.5"></i> 匯入排班名單
                 </button>
 
-                <!-- 自定義假別維護 -->
                 <button onclick="openLeaveModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center shadow-sm">
                     <i class="fa-solid fa-tags mr-1.5"></i> 自定義假別維護
                 </button>
@@ -77,13 +73,13 @@
         </div>
     </header>
 
-    <!-- Main Container -->
+    <!-- 主內容區 -->
     <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
 
-        <!-- Lottery Warning & Trigger Banner -->
+        <!-- 超額抽籤警戒與觸發橫幅 -->
         <div id="lottery-banner-container"></div>
 
-        <!-- Month Navigation & Controls -->
+        <!-- 月份切換與控制列 -->
         <div class="bg-white/90 backdrop-blur-sm p-4 rounded-2xl shadow-md border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center space-x-3">
                 <button onclick="changeMonth(-1)" class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center hover:bg-slate-100 transition shadow-2xs">
@@ -105,7 +101,7 @@
             </div>
         </div>
 
-        <!-- Legend Bar -->
+        <!-- 圖例說明列 -->
         <div class="bg-white/90 backdrop-blur-sm px-5 py-3 rounded-2xl shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between text-xs font-medium text-slate-600 gap-3">
             <div class="flex flex-wrap items-center gap-4">
                 <div class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block shadow-2xs"></span><span>可預約</span></div>
@@ -120,10 +116,9 @@
             </div>
         </div>
 
-        <!-- Calendar Grid -->
+        <!-- 預班行事曆格狀區 -->
         <div class="bg-white/95 backdrop-blur-sm rounded-2xl shadow-md border border-slate-200/80 overflow-x-auto p-4">
             <div class="min-w-[680px]">
-                <!-- Weekday Header -->
                 <div class="grid grid-cols-7 gap-2 mb-2 text-center font-bold text-xs">
                     <div class="py-2 text-red-500 bg-red-50/60 rounded-xl">日 (Sun)</div>
                     <div class="py-2 text-slate-700 bg-slate-50 rounded-xl">一 (Mon)</div>
@@ -133,14 +128,13 @@
                     <div class="py-2 text-slate-700 bg-slate-50 rounded-xl">五 (Fri)</div>
                     <div class="py-2 text-red-500 bg-red-50/60 rounded-xl">六 (Sat)</div>
                 </div>
-                <!-- Days Cell Container -->
                 <div id="calendar-days" class="grid grid-cols-7 gap-2">
-                    <!-- Dynamically Rendered -->
+                    <!-- 由 JS 動態渲染 -->
                 </div>
             </div>
         </div>
 
-        <!-- Staff Reservation Summary Dashboard (with 0-day highlights) -->
+        <!-- 同仁預約狀況與登記天數清單看板 -->
         <div class="bg-white/95 backdrop-blur-sm rounded-2xl shadow-md border border-slate-200/80 p-5 space-y-4">
             <div class="flex flex-wrap justify-between items-center gap-3">
                 <div class="flex items-center space-x-2">
@@ -152,13 +146,13 @@
                 </span>
             </div>
             <div id="staff-summary-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                <!-- Dynamically Rendered -->
+                <!-- 由 JS 動態渲染 -->
             </div>
         </div>
 
-        <!-- All Staff Schedule Overview Matrix -->
+        <!-- 全組預班總表概覽 -->
         <div class="bg-white/95 backdrop-blur-sm rounded-2xl shadow-md border border-slate-200/80 p-5 space-y-4">
-            <!-- 預覽核對警告橫幅（匯入 Excel 後尚未正式建檔時顯示） -->
+            <!-- Excel 匯入預覽核對橫幅 -->
             <div id="preview-mode-banner" class="hidden bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
                 <div class="flex items-center space-x-3">
                     <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
@@ -179,7 +173,7 @@
                 </div>
             </div>
 
-            <!-- 總表工具列（年度月份選擇、建檔狀態、檢視切換與四項核心操作） -->
+            <!-- 總表工具列 -->
             <div class="bg-slate-50/90 p-3.5 rounded-2xl border border-slate-200/80 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex flex-wrap items-center gap-2.5">
@@ -188,7 +182,6 @@
                             <h3 class="font-bold text-sm text-slate-900 tracking-tight">全組預班總表概覽</h3>
                         </div>
 
-                        <!-- 年度與月份選擇器 -->
                         <div class="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-xl border border-blue-200 shadow-2xs">
                             <span class="text-xs font-bold text-slate-600">年度</span>
                             <select id="matrix-year-select" onchange="onMatrixYearMonthChange()" class="text-xs font-extrabold text-rose-600 bg-transparent focus:outline-none cursor-pointer">
@@ -217,7 +210,6 @@
                             </span>
                         </div>
 
-                        <!-- 檢視切換：全組 19 人班表 / 僅顯示我的班表 -->
                         <div class="inline-flex bg-white p-1 rounded-xl border border-slate-200 shadow-2xs">
                             <button id="view-all-staff-btn" onclick="setMatrixViewMode('all')" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 transition flex items-center">
                                 <i class="fa-solid fa-users mr-1.5"></i> <span id="view-all-staff-label">全組 19 人班表</span>
@@ -229,7 +221,6 @@
                     </div>
                 </div>
 
-                <!-- 主要操作按鈕列 -->
                 <div class="flex flex-wrap items-center gap-2.5 pt-1 border-t border-slate-200/70">
                     <button id="import-excel-schedule-btn" onclick="openExcelScheduleModal()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center shadow-2xs">
                         <i class="fa-solid fa-file-import mr-1.5 text-emerald-600"></i> 匯入 Excel 班表
@@ -272,18 +263,18 @@
             <!-- 預班總表矩陣表格 -->
             <div id="schedule-matrix-wrapper" class="overflow-x-auto border border-slate-200 rounded-xl shadow-inner">
                 <table id="schedule-matrix-table" class="w-full text-xs text-center border-collapse">
-                    <!-- Dynamically Rendered -->
+                    <!-- 由 JS 動態渲染 -->
                 </table>
             </div>
         </div>
     </main>
 
-    <!-- Footer -->
+    <!-- 頁尾 -->
     <footer class="bg-white/80 backdrop-blur-md border-t border-slate-200/80 py-4 text-center text-xs text-slate-500 mt-auto">
         醫療服務組排班預班系統 &copy; 2026 All Rights Reserved.
     </footer>
 
-    <!-- Modal: Date Booking / Setting -->
+    <!-- 視窗 1：專屬排班與班別維護 -->
     <div id="booking-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 space-y-4 transform transition-all">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
@@ -308,16 +299,12 @@
                 </div>
             </div>
 
-            <!-- Booking options: Standard/custom leaves + Supervisor Paper Shift Codes -->
             <div class="space-y-4 max-h-[55vh] overflow-y-auto pr-1">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-2">預班假別與其他代碼 (v, /, 產假等) :</label>
-                    <div id="standard-leave-buttons-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                        <!-- Dynamically Rendered -->
-                    </div>
+                    <div id="standard-leave-buttons-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
                 </div>
 
-                <!-- Supervisor Only: Paper Shift Codes Maintenance (20 Codes) -->
                 <div id="supervisor-paper-shifts-section" class="hidden pt-3 border-t border-indigo-100 bg-indigo-50/50 p-3.5 rounded-2xl border space-y-2.5">
                     <div class="flex items-center justify-between">
                         <label class="text-xs font-extrabold text-indigo-950 flex items-center">
@@ -325,13 +312,10 @@
                             【主管權限】紙本班別代碼維護（不計入預班天數與抽籤人數）
                         </label>
                     </div>
-                    <div id="paper-shift-buttons-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-2">
-                        <!-- Dynamically Rendered -->
-                    </div>
+                    <div id="paper-shift-buttons-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-2"></div>
                 </div>
             </div>
 
-            <!-- Supervisor Lock Controls: Cell Lock & Full-Day Lock -->
             <div id="modal-lock-section" class="pt-3 border-t border-slate-100 hidden space-y-2">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button id="modal-lock-cell-btn" onclick="toggleActiveCellLock()" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 shadow-xs">
@@ -356,7 +340,7 @@
         </div>
     </div>
 
-    <!-- Modal: Custom Leave Maintenance -->
+    <!-- 視窗 2：自定義假別維護 -->
     <div id="leave-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
@@ -370,9 +354,7 @@
             </div>
             <p class="text-xs text-slate-500">您可隨時新增或維護專屬假別代碼。</p>
             
-            <div id="custom-leave-tags-container" class="flex flex-wrap gap-2 py-2">
-                <!-- Dynamically Rendered -->
-            </div>
+            <div id="custom-leave-tags-container" class="flex flex-wrap gap-2 py-2"></div>
 
             <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
                 <h4 class="text-xs font-bold text-slate-700">+ 新增自定義假別</h4>
@@ -400,7 +382,7 @@
         </div>
     </div>
 
-    <!-- Modal: Rules -->
+    <!-- 視窗 3：預班規則詳情 -->
     <div id="rules-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
@@ -442,7 +424,7 @@
         </div>
     </div>
 
-    <!-- Modal: Import Roster / Excel -->
+    <!-- 視窗 4：匯入排班人員與名單 -->
     <div id="import-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
@@ -482,17 +464,16 @@
         </div>
     </div>
 
-    <!-- Modal: Import Whole Excel Schedule (含標準範本下載與預覽核對) -->
+    <!-- 視窗 5：匯入 Excel 排班表（含註記列、標準範本下載與預覽核對） -->
     <div id="excel-schedule-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200">
-            <!-- 深綠色標題列 -->
             <div class="bg-emerald-800 px-6 py-4 flex justify-between items-start text-white">
                 <div class="flex items-start space-x-3">
                     <div class="w-9 h-9 rounded-xl bg-emerald-700/80 border border-emerald-500/40 flex items-center justify-center shrink-0 mt-0.5">
                         <i class="fa-solid fa-file-excel text-lg text-emerald-100"></i>
                     </div>
                     <div>
-                        <h3 class="font-bold text-base tracking-tight">匯入 Excel 排班表（含標準範本與預覽核對）</h3>
+                        <h3 class="font-bold text-base tracking-tight">匯入 Excel 排班表（含註記、標準範本與預覽核對）</h3>
                         <p class="text-xs text-emerald-100/90 mt-0.5">帶入主畫面檢視無誤後，請按工具列「儲存正確班表」正式建檔</p>
                     </div>
                 </div>
@@ -502,7 +483,6 @@
             </div>
 
             <div class="p-6 space-y-4">
-                <!-- 匯入目標年度與月份 -->
                 <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1.5">匯入目標年度</label>
@@ -531,14 +511,13 @@
                     </div>
                 </div>
 
-                <!-- 建議使用系統標準匯入範本 -->
                 <div class="bg-sky-50/90 border border-sky-200 rounded-2xl p-4 space-y-2.5">
                     <div class="flex items-center space-x-2 text-sky-900 font-bold text-xs">
                         <i class="fa-solid fa-file-arrow-down text-sky-600 text-sm"></i>
-                        <span>建議使用系統標準匯入範本（不含人事號）</span>
+                        <span>建議使用系統標準匯入範本（含「註記」列與「班別／姓名」兩欄）</span>
                     </div>
                     <p id="excel-template-desc" class="text-xs text-sky-800 leading-relaxed">
-                        自動依選定年月產生完整 1~31 日與全組 19 位姓名，填入班別（如 v、/、長假期(/)、報備(v)、產假等）即可 100% 精準匯入。
+                        自動依選定年月產生「註記／日期／星期」三列與 1~31 日、「班別｜姓名」兩欄（全組 19 位），可提前在「註記」列填入元旦休診、忘年會、月會等並一併匯入。
                     </p>
                     <div>
                         <button onclick="downloadStandardScheduleTemplate()" class="bg-sky-600 hover:bg-sky-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-xs inline-flex items-center">
@@ -547,14 +526,13 @@
                     </div>
                 </div>
 
-                <!-- 檔案上傳拖放區 -->
                 <div id="excel-dropzone" onclick="document.getElementById('excel-schedule-file-input').click()" class="border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50/60 hover:bg-emerald-50/30 rounded-2xl p-7 text-center space-y-2.5 cursor-pointer transition">
                     <div class="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
                     </div>
                     <div class="space-y-1">
                         <p class="text-sm font-extrabold text-slate-800">請選擇排班表 Excel 檔案 (.xlsx / .xls)</p>
-                        <p id="excel-dropzone-hint" class="text-xs text-slate-500">系統僅精準匹配名單內 19 位同仁姓名，解析後可先帶入主畫面檢查</p>
+                        <p id="excel-dropzone-hint" class="text-xs text-slate-500">系統會自動帶入「註記」列與名單內 19 位同仁姓名，解析後可先帶入主畫面檢查</p>
                     </div>
                     <div class="pt-1 flex flex-wrap items-center justify-center gap-2.5">
                         <span class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xs inline-block">
@@ -568,10 +546,9 @@
         </div>
     </div>
 
-    <!-- Modal: Date Mark & Already-Drawn Staff Maintenance (日期標記維護選單) -->
+    <!-- 視窗 6：日期標記維護選單 -->
     <div id="date-mark-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200 transform transition-all">
-            <!-- 靛紫漸層標題列 -->
             <div class="bg-gradient-to-r from-indigo-700 via-indigo-800 to-purple-800 px-6 py-4 flex justify-between items-start text-white">
                 <div class="flex items-start space-x-3">
                     <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 mt-0.5">
@@ -588,41 +565,29 @@
             </div>
 
             <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-                <!-- 目前日期標記狀態 -->
                 <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex items-center justify-between">
                     <span class="text-xs font-bold text-slate-600">目前日期標記：</span>
                     <span id="current-date-mark-display" class="text-xs font-extrabold text-indigo-700">無標記</span>
                 </div>
 
-                <!-- 快捷標記選項 -->
                 <div class="space-y-2">
                     <label class="block text-xs font-bold text-slate-700">請點選預設標記選項：</label>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        <button type="button" onclick="applyPresetDateMark('休診')" class="py-2 px-3 rounded-xl text-xs font-bold border border-slate-300 bg-white hover:bg-indigo-50 hover:border-indigo-400 text-slate-800 transition shadow-2xs">
-                            休診
-                        </button>
-                        <button type="button" onclick="applyPresetDateMark('半天')" class="py-2 px-3 rounded-xl text-xs font-bold border border-slate-300 bg-white hover:bg-indigo-50 hover:border-indigo-400 text-slate-800 transition shadow-2xs">
-                            半天
-                        </button>
-                        <button type="button" onclick="applyPresetDateMark('月會')" class="py-2 px-3 rounded-xl text-xs font-bold border border-slate-300 bg-white hover:bg-indigo-50 hover:border-indigo-400 text-slate-800 transition shadow-2xs">
-                            月會
-                        </button>
-                        <button type="button" onclick="applyPresetDateMark('')" class="py-2 px-3 rounded-xl text-xs font-bold border border-rose-300 bg-white hover:bg-rose-50 text-rose-600 transition shadow-2xs">
-                            清除標記
-                        </button>
+                        <button type="button" onclick="applyPresetDateMark('休診')" class="py-2 px-3 rounded-xl text-xs font-bold border border-slate-300 bg-white hover:bg-indigo-50 hover:border-indigo-400 text-slate-800 transition shadow-2xs">休診</button>
+                        <button type="button" onclick="applyPresetDateMark('半天')" class="py-2 px-3 rounded-xl text-xs font-bold border border-slate-300 bg-white hover:bg-indigo-50 hover:border-indigo-400 text-slate-800 transition shadow-2xs">半天</button>
+                        <button type="button" onclick="applyPresetDateMark('月會')" class="py-2 px-3 rounded-xl text-xs font-bold border border-slate-300 bg-white hover:bg-indigo-50 hover:border-indigo-400 text-slate-800 transition shadow-2xs">月會</button>
+                        <button type="button" onclick="applyPresetDateMark('')" class="py-2 px-3 rounded-xl text-xs font-bold border border-rose-300 bg-white hover:bg-rose-50 text-rose-600 transition shadow-2xs">清除標記</button>
                     </div>
                 </div>
 
-                <!-- 自行維護標記欄位 -->
                 <div class="bg-indigo-50/60 border border-indigo-200/80 rounded-2xl p-4 space-y-2">
                     <label for="custom-date-mark-input" class="block text-xs font-extrabold text-indigo-950">
                         <i class="fa-solid fa-pen-nib text-indigo-600 mr-1"></i> 自行維護標記欄位（可自訂輸入）：
                     </label>
-                    <input type="text" id="custom-date-mark-input" oninput="syncDateMarkInputPreview()" placeholder="例如：院慶、評鑑、連假、教育訓練..." class="w-full bg-white border border-indigo-300 rounded-xl px-3.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input type="text" id="custom-date-mark-input" oninput="syncDateMarkInputPreview()" placeholder="例如：元旦休診、忘年會、月會、院慶..." class="w-full bg-white border border-indigo-300 rounded-xl px-3.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <p class="text-[11px] text-slate-500">可點選上方快捷選項或直接在此輸入自訂文字（清空即代表移除標記）。</p>
                 </div>
 
-                <!-- 挑選 19 位已抽班（不列入抽班規則） -->
                 <div class="bg-amber-50/70 border border-amber-300/90 rounded-2xl p-4 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -638,20 +603,13 @@
                             <span id="drawn-staff-selected-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-200/90 text-amber-950">
                                 已選 0 人
                             </span>
-                            <button type="button" onclick="toggleAllDrawnStaff(true)" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 transition">
-                                全選
-                            </button>
-                            <button type="button" onclick="toggleAllDrawnStaff(false)" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 transition">
-                                全清
-                            </button>
+                            <button type="button" onclick="toggleAllDrawnStaff(true)" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 transition">全選</button>
+                            <button type="button" onclick="toggleAllDrawnStaff(false)" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 transition">全清</button>
                         </div>
                     </div>
-                    <div id="already-drawn-staff-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
-                        <!-- Dynamically Rendered -->
-                    </div>
+                    <div id="already-drawn-staff-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1"></div>
                 </div>
 
-                <!-- 主管權限：鎖定預定假期與關閉整日預約 -->
                 <div id="date-mark-supervisor-lock-section" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
                     <div class="flex items-center justify-between">
                         <h4 class="text-xs font-extrabold text-slate-800 flex items-center">
@@ -678,11 +636,8 @@
                 </div>
             </div>
 
-            <!-- 底部按鈕列 -->
             <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex justify-end items-center space-x-2.5">
-                <button type="button" onclick="closeDateMarkModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold transition">
-                    取消
-                </button>
+                <button type="button" onclick="closeDateMarkModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold transition">取消</button>
                 <button type="button" onclick="saveDateMarkAndDrawnStaff()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-xs font-bold transition shadow-sm flex items-center">
                     <i class="fa-solid fa-check mr-1.5"></i> 儲存日期標記並同步
                 </button>
@@ -690,7 +645,7 @@
         </div>
     </div>
 
-    <!-- Modal: Online Lottery System -->
+    <!-- 視窗 7：線上抽籤系統 -->
     <div id="lottery-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
@@ -705,20 +660,16 @@
                 此日期預約人數已超過上限。預約長假期、報備、病假、產假、育嬰假者免抽籤必休（○ 籤），其餘同仁依可抽籤名額抽中 ○ 籤，超過名額者為 × 籤。
             </p>
 
-            <!-- Personal Draw Section -->
             <div id="personal-draw-box" class="bg-blue-50 border border-blue-200 p-4 rounded-xl space-y-3">
                 <h4 class="text-xs font-bold text-blue-900 flex items-center"><i class="fa-solid fa-user-check mr-1.5"></i> 個人自行抽籤專區</h4>
                 <div class="flex items-center space-x-3">
-                    <select id="lottery-person-select" class="flex-1 border border-blue-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none">
-                        <!-- Populated by JS -->
-                    </select>
+                    <select id="lottery-person-select" class="flex-1 border border-blue-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none"></select>
                     <button onclick="performPersonalDraw()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-semibold transition shadow-xs flex items-center shrink-0">
                         <i class="fa-solid fa-hand-pointer mr-1.5"></i> 我要抽籤
                     </button>
                 </div>
             </div>
 
-            <!-- Admin Batch Draw Section -->
             <div class="flex flex-wrap justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-200 gap-3">
                 <div>
                     <h4 class="text-xs font-bold text-slate-800">管理員功能</h4>
@@ -729,10 +680,7 @@
                 </button>
             </div>
 
-            <!-- Lottery Results List -->
-            <div id="lottery-results-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
-                <!-- Dynamically Rendered -->
-            </div>
+            <div id="lottery-results-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
 
             <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
                 <button id="reset-lottery-btn" onclick="resetLotteryForActiveDate()" class="text-xs text-slate-500 hover:text-slate-700 underline">重置抽籤結果</button>
@@ -741,10 +689,9 @@
         </div>
     </div>
 
-    <!-- JavaScript Application Logic -->
     <script>
         /* =====================================================================
-           UI 提示與確認視窗工具（取代原生 alert / confirm）
+           UI 提示與確認視窗工具
            ===================================================================== */
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
@@ -802,7 +749,7 @@
         }
 
         /* =====================================================================
-           系統狀態與初始人員名單
+           系統狀態與初始人員名單（全組 19 位）
            ===================================================================== */
         let currentYear = 2026;
         let currentMonth = 12;
@@ -832,13 +779,12 @@
         ];
 
         let currentUser = 'staff_1';
-        let activeTargetStaffId = null; // 彈窗中被維護的目標同仁 ID
+        let activeTargetStaffId = null;
         let activeSelectedDate = null;
         let activeLotteryDate = null;
         let activeDateMarkDay = null;
         let draftDrawnStaffIds = [];
 
-        // 僅限這 3 位主管姓名可執行「重置本月預班」、「清空班表」、「紙本班別維護」、「鎖定預定假期」與「重置抽籤結果」
         const SUPERVISOR_RESET_NAMES = ['莉娟', '麗雯', '佩君'];
 
         function isCurrentUserResetAuthorized() {
@@ -848,46 +794,10 @@
 
         function updateSupervisorActionButtons() {
             const authorized = isCurrentUserResetAuthorized();
-            const resetMonthBtn = document.getElementById('reset-month-btn');
-            if (resetMonthBtn) {
-                if (authorized) {
-                    resetMonthBtn.classList.remove('hidden');
-                } else {
-                    resetMonthBtn.classList.add('hidden');
-                }
-            }
-            const importExcelBtn = document.getElementById('import-excel-schedule-btn');
-            if (importExcelBtn) {
-                if (authorized) {
-                    importExcelBtn.classList.remove('hidden');
-                } else {
-                    importExcelBtn.classList.add('hidden');
-                }
-            }
-            const emptyImportExcelBtn = document.getElementById('empty-import-excel-btn');
-            if (emptyImportExcelBtn) {
-                if (authorized) {
-                    emptyImportExcelBtn.classList.remove('hidden');
-                } else {
-                    emptyImportExcelBtn.classList.add('hidden');
-                }
-            }
-            const clearWholeBtn = document.getElementById('clear-whole-schedule-btn');
-            if (clearWholeBtn) {
-                if (authorized) {
-                    clearWholeBtn.classList.remove('hidden');
-                } else {
-                    clearWholeBtn.classList.add('hidden');
-                }
-            }
-            const resetLotteryBtn = document.getElementById('reset-lottery-btn');
-            if (resetLotteryBtn) {
-                if (authorized) {
-                    resetLotteryBtn.classList.remove('hidden');
-                } else {
-                    resetLotteryBtn.classList.add('hidden');
-                }
-            }
+            ['reset-month-btn', 'import-excel-schedule-btn', 'empty-import-excel-btn', 'clear-whole-schedule-btn', 'reset-lottery-btn'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', !authorized);
+            });
         }
 
         const standardLeaveTypes = [
@@ -905,7 +815,6 @@
             { name: '陪產假', color: 'bg-cyan-600' }
         ];
 
-        // 主管專用：紙本班表代號（共 20 個，不計入預班天數與抽籤人數）
         const paperShiftCodes = [
             'CO', 'CO*', 'CO⁵', 'CO台',
             'D⁶', 'D⁷', 'D△', 'D▲',
@@ -914,25 +823,15 @@
             'D₁', 'Y⁷', 'I³', 'Z'
         ];
 
-        // 將半形數字/符號標準化以便比對紙本班別代號（例如 S2 -> S², E6 -> E⁶, D1 -> D₁）
         function normalizeShiftLookup(type) {
             if (typeof type !== 'string') return '';
             const trimmed = type.trim();
             const map = {
-                'CO5': 'CO⁵',
-                'D6': 'D⁶',
-                'D7': 'D⁷',
-                'A3': 'A³',
-                'S2': 'S²',
-                'W7': 'W⁷',
-                'E6': 'E⁶',
-                'D1': 'D₁',
-                'Y7': 'Y⁷',
-                'I3': 'I³'
+                'CO5': 'CO⁵', 'D6': 'D⁶', 'D7': 'D⁷', 'A3': 'A³',
+                'S2': 'S²', 'W7': 'W⁷', 'E6': 'E⁶', 'D1': 'D₁',
+                'Y7': 'Y⁷', 'I3': 'I³'
             };
-            const upper = trimmed.toUpperCase();
-            if (map[upper]) return map[upper];
-            return trimmed;
+            return map[trimmed.toUpperCase()] || trimmed;
         }
 
         function isPaperShiftCode(type) {
@@ -940,14 +839,10 @@
             const trimmed = type.trim();
             if (!trimmed) return false;
             const normalized = normalizeShiftLookup(trimmed);
-            if (paperShiftCodes.includes(trimmed) || paperShiftCodes.includes(normalized)) {
-                return true;
-            }
-            // 相容常見班別代號格式（如 CO、D/E/A/F/S/W/N/Y/I/Z 搭配數字、星號、台、△、▲）
+            if (paperShiftCodes.includes(trimmed) || paperShiftCodes.includes(normalized)) return true;
             return /^(CO(\*|5|⁵|台)?|D(6|7|1|⁶|⁷|₁|△|▲)|E(6|⁶|△|▲)|A(3|³)|F台|S(2|²)|W(7|⁷)|Y(7|⁷)|I(3|³)|N|Z)$/i.test(trimmed);
         }
 
-        // 舊版 off 代號自動相容轉換為 /
         function normalizeLeaveCode(type) {
             if (typeof type !== 'string') return type;
             return type.replace(/off/gi, '/');
@@ -956,39 +851,27 @@
         let customLeaveTypes = [];
         let reservations = {};
         let lockedDates = [];
-        let lockedCells = {}; // key: `${staffId}_${day}` -> true
+        let lockedCells = {};
         let lotteryRecords = {};
-        let dateMarks = {}; // key: `${day}` -> { mark: string, drawnStaffIds: string[] }
+        let dateMarks = {};
 
-        // 整份 Excel 匯入預覽與建檔狀態
         let isPreviewMode = false;
         let previewBackupReservations = null;
+        let previewBackupDateMarks = null;
         let previewStats = null;
         let showBlankMatrixManually = false;
-        let matrixViewMode = 'all'; // 'all' 或 'mine'
+        let matrixViewMode = 'all';
 
-        /* =====================================================================
-           核心排班與抽籤規則輔助函式（免抽籤假別判斷）
-           ===================================================================== */
-        function isLongLeave(type) {
-            return typeof type === 'string' && type.includes('長假期');
-        }
-
-        function isReportLeave(type) {
-            return typeof type === 'string' && type.includes('報備');
-        }
-
+        function isLongLeave(type) { return typeof type === 'string' && type.includes('長假期'); }
+        function isReportLeave(type) { return typeof type === 'string' && type.includes('報備'); }
         function isMedicalMaternityParentalLeave(type) {
             if (typeof type !== 'string') return false;
             return type.includes('病假') || type.includes('產假') || type.includes('育嬰假') || type.includes('育嬰留停');
         }
-
-        // 預約長假期、報備、病假、產假、育嬰假者排除抽籤資格，必休（○ 籤）
         function isExemptFromLottery(type) {
             return isLongLeave(type) || isReportLeave(type) || isMedicalMaternityParentalLeave(type);
         }
 
-        // 取得當日所有「預班假別」名單（排除主管指派的紙本班別代碼，以及該日已標記「已抽班」免列入抽班規則的同仁）
         function getDayBookingsList(day) {
             const list = [];
             const dayMarkObj = dateMarks[String(day)] || {};
@@ -998,8 +881,8 @@
                 const key = `${staff.id}_${day}`;
                 if (reservations[key] && reservations[key].type) {
                     const normalizedType = normalizeLeaveCode(reservations[key].type);
-                    if (isPaperShiftCode(normalizedType)) return; // 紙本班別不計入預班名額與抽籤
-                    if (drawnIds.includes(staff.id)) return; // 已抽班同仁不列入抽班規則計算
+                    if (isPaperShiftCode(normalizedType)) return;
+                    if (drawnIds.includes(staff.id)) return;
                     list.push({
                         staff,
                         type: normalizedType,
@@ -1011,7 +894,6 @@
             return list;
         }
 
-        // 取得當日被標記為「已抽班（免抽班規則）」且有排班/假別的同仁清單
         function getDayAlreadyDrawnBookingsList(day) {
             const list = [];
             const dayMarkObj = dateMarks[String(day)] || {};
@@ -1021,16 +903,11 @@
                 if (!drawnIds.includes(staff.id)) return;
                 const key = `${staff.id}_${day}`;
                 const rawType = reservations[key] && reservations[key].type ? normalizeLeaveCode(reservations[key].type) : '已抽班';
-                list.push({
-                    staff,
-                    type: rawType,
-                    isCellLocked: !!lockedCells[key]
-                });
+                list.push({ staff, type: rawType, isCellLocked: !!lockedCells[key] });
             });
             return list;
         }
 
-        // 取得當日主管指派的紙本班別清單（供行事曆參考顯示）
         function getDayPaperShiftsList(day) {
             const list = [];
             staffList.forEach(staff => {
@@ -1038,39 +915,28 @@
                 if (reservations[key] && reservations[key].type) {
                     const normalizedType = normalizeLeaveCode(reservations[key].type);
                     if (isPaperShiftCode(normalizedType)) {
-                        list.push({
-                            staff,
-                            type: normalizedType,
-                            isCellLocked: !!lockedCells[key]
-                        });
+                        list.push({ staff, type: normalizedType, isCellLocked: !!lockedCells[key] });
                     }
                 }
             });
             return list;
         }
 
-        // 計算當日可預約總名額上限
         function getDayQuota(bookings) {
             const exemptCount = bookings.filter(b => b.exempt).length;
             const hasLongOrReport = bookings.some(b => isLongLeave(b.type) || isReportLeave(b.type));
             const hasSpecialLeave = bookings.some(b => isMedicalMaternityParentalLeave(b.type));
 
-            if (hasLongOrReport) {
-                return exemptCount + 1;
-            }
-            if (hasSpecialLeave) {
-                return exemptCount + 2;
-            }
+            if (hasLongOrReport) return exemptCount + 1;
+            if (hasSpecialLeave) return exemptCount + 2;
             return 2;
         }
 
-        // 評估當日抽籤狀態與各人員籤位
         function evaluateDayLotteryState(day) {
             const isDayLocked = lockedDates.includes(day);
             const bookings = getDayBookingsList(day);
             const count = bookings.length;
             const quota = getDayQuota(bookings);
-            // 若當日已設為「關閉預約日（已鎖班）」，則等同全組 19 人皆排除抽班，不列入超額警戒與線上抽籤
             const needsLottery = !isDayLocked && count > quota;
 
             const exemptBookings = bookings.filter(b => b.exempt);
@@ -1083,12 +949,10 @@
             const savedRecords = lotteryRecords[lotKey] || {};
             const finalResults = {};
 
-            // 1. 套用免抽籤必休者（○ 籤）
             exemptBookings.forEach((b, idx) => {
                 finalResults[b.staff.id] = idx < exemptWinCount ? '○' : '×';
             });
 
-            // 2. 整理已抽籤與尚未抽籤的非免抽籤者
             let currentDrawWinners = 0;
             let currentDrawLosers = 0;
             const undrawnList = [];
@@ -1114,9 +978,7 @@
             const maxDrawLosers = Math.max(0, nonExemptBookings.length - maxDrawWinners);
 
             if (currentDrawWinners >= maxDrawWinners) {
-                undrawnList.forEach(b => {
-                    finalResults[b.staff.id] = '×';
-                });
+                undrawnList.forEach(b => { finalResults[b.staff.id] = '×'; });
                 undrawnList.length = 0;
             } else if (currentDrawLosers >= maxDrawLosers) {
                 undrawnList.forEach(b => {
@@ -1130,19 +992,9 @@
             const isLotteryCompleted = needsLottery && undrawnList.length === 0;
 
             return {
-                bookings,
-                count,
-                quota,
-                needsLottery,
-                isLotteryCompleted,
-                exemptBookings,
-                nonExemptBookings,
-                exemptWinCount,
-                maxDrawWinners,
-                currentDrawWinners,
-                undrawnList,
-                finalResults,
-                totalCircleCount
+                bookings, count, quota, needsLottery, isLotteryCompleted,
+                exemptBookings, nonExemptBookings, exemptWinCount, maxDrawWinners,
+                currentDrawWinners, undrawnList, finalResults, totalCircleCount
             };
         }
 
@@ -1193,9 +1045,7 @@
                 }
                 ySel.value = String(currentYear);
             }
-            if (mSel) {
-                mSel.value = String(currentMonth);
-            }
+            if (mSel) mSel.value = String(currentMonth);
         }
 
         function refreshActiveMonthData() {
@@ -1204,26 +1054,21 @@
 
             isPreviewMode = false;
             previewBackupReservations = null;
+            previewBackupDateMarks = null;
             previewStats = null;
             showBlankMatrixManually = false;
 
-            const resKey = `medical_reservations_${currentYear}_${currentMonth}`;
-            const lockKey = `medical_locked_dates_${currentYear}_${currentMonth}`;
-            const cellLockKey = `medical_locked_cells_${currentYear}_${currentMonth}`;
-            const lotKey = `medical_lottery_${currentYear}_${currentMonth}`;
-            const markKey = `medical_date_marks_${currentYear}_${currentMonth}`;
-
-            const rawReservations = JSON.parse(localStorage.getItem(resKey) || "{}");
+            const rawReservations = JSON.parse(localStorage.getItem(`medical_reservations_${currentYear}_${currentMonth}`) || "{}");
             Object.keys(rawReservations).forEach(k => {
                 if (rawReservations[k] && rawReservations[k].type) {
                     rawReservations[k].type = normalizeLeaveCode(rawReservations[k].type);
                 }
             });
             reservations = rawReservations;
-            lockedDates = JSON.parse(localStorage.getItem(lockKey) || "[]");
-            lockedCells = JSON.parse(localStorage.getItem(cellLockKey) || "{}");
-            lotteryRecords = JSON.parse(localStorage.getItem(lotKey) || "{}");
-            dateMarks = JSON.parse(localStorage.getItem(markKey) || "{}");
+            lockedDates = JSON.parse(localStorage.getItem(`medical_locked_dates_${currentYear}_${currentMonth}`) || "[]");
+            lockedCells = JSON.parse(localStorage.getItem(`medical_locked_cells_${currentYear}_${currentMonth}`) || "{}");
+            lotteryRecords = JSON.parse(localStorage.getItem(`medical_lottery_${currentYear}_${currentMonth}`) || "{}");
+            dateMarks = JSON.parse(localStorage.getItem(`medical_date_marks_${currentYear}_${currentMonth}`) || "{}");
 
             const titleEl = document.getElementById('calendar-title-heading');
             if (titleEl) titleEl.textContent = `${currentYear} 年 ${currentMonth} 月份 預班行事曆`;
@@ -1235,23 +1080,15 @@
         }
 
         function saveActiveMonthData() {
-            if (isPreviewMode) return; // 預覽核對模式下暫不自動覆蓋正式資料與雲端，需點擊「儲存正確班表」才寫入
-            const resKey = `medical_reservations_${currentYear}_${currentMonth}`;
-            const lockKey = `medical_locked_dates_${currentYear}_${currentMonth}`;
-            const cellLockKey = `medical_locked_cells_${currentYear}_${currentMonth}`;
-            const lotKey = `medical_lottery_${currentYear}_${currentMonth}`;
-            const markKey = `medical_date_marks_${currentYear}_${currentMonth}`;
-            localStorage.setItem(resKey, JSON.stringify(reservations));
-            localStorage.setItem(lockKey, JSON.stringify(lockedDates));
-            localStorage.setItem(cellLockKey, JSON.stringify(lockedCells));
-            localStorage.setItem(lotKey, JSON.stringify(lotteryRecords));
-            localStorage.setItem(markKey, JSON.stringify(dateMarks));
+            if (isPreviewMode) return;
+            localStorage.setItem(`medical_reservations_${currentYear}_${currentMonth}`, JSON.stringify(reservations));
+            localStorage.setItem(`medical_locked_dates_${currentYear}_${currentMonth}`, JSON.stringify(lockedDates));
+            localStorage.setItem(`medical_locked_cells_${currentYear}_${currentMonth}`, JSON.stringify(lockedCells));
+            localStorage.setItem(`medical_lottery_${currentYear}_${currentMonth}`, JSON.stringify(lotteryRecords));
+            localStorage.setItem(`medical_date_marks_${currentYear}_${currentMonth}`, JSON.stringify(dateMarks));
             scheduleCloudPush();
         }
 
-        /* =====================================================================
-           日期標記維護選單與 19 位已抽班（免抽班規則）邏輯
-           ===================================================================== */
         function getDateMarkText(day) {
             const obj = dateMarks[String(day)];
             return obj && typeof obj.mark === 'string' ? obj.mark.trim() : '';
@@ -1278,9 +1115,7 @@
 
         function applyPresetDateMark(presetText) {
             const inputEl = document.getElementById('custom-date-mark-input');
-            if (inputEl) {
-                inputEl.value = presetText;
-            }
+            if (inputEl) inputEl.value = presetText;
             syncDateMarkInputPreview();
         }
 
@@ -1341,13 +1176,8 @@
 
         function changeMonth(delta) {
             currentMonth += delta;
-            if (currentMonth > 12) {
-                currentMonth = 1;
-                currentYear++;
-            } else if (currentMonth < 1) {
-                currentMonth = 12;
-                currentYear--;
-            }
+            if (currentMonth > 12) { currentMonth = 1; currentYear++; }
+            else if (currentMonth < 1) { currentMonth = 12; currentYear--; }
             refreshActiveMonthData();
             renderCalendar();
             renderStaffSummaryDashboard();
@@ -1372,9 +1202,7 @@
             const dow = getDayOfWeek(day);
             const dowChars = ["日", "一", "二", "三", "四", "五", "六"];
             const subtitleEl = document.getElementById('date-mark-subtitle');
-            if (subtitleEl) {
-                subtitleEl.textContent = `日期：${currentYear}年${currentMonth}月${day}日（星期${dowChars[dow]}）`;
-            }
+            if (subtitleEl) subtitleEl.textContent = `日期：${currentYear}年${currentMonth}月${day}日（星期${dowChars[dow]}）`;
 
             const currentMark = getDateMarkText(day);
             const inputEl = document.getElementById('custom-date-mark-input');
@@ -1421,7 +1249,6 @@
                 if (dayBtn) dayBtn.className = "w-full bg-slate-800 hover:bg-slate-900 text-white py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 shadow-xs";
             }
 
-            // 判斷目標同仁集合（優先使用上方已勾選同仁；若未勾選則使用當日有預約／排班的同仁）
             const targetIds = draftDrawnStaffIds.length > 0
                 ? draftDrawnStaffIds
                 : staffList.filter(s => reservations[`${s.id}_${activeDateMarkDay}`] && reservations[`${s.id}_${activeDateMarkDay}`].type).map(s => s.id);
@@ -1459,14 +1286,10 @@
 
             const allTargetsLocked = targetIds.every(id => !!lockedCells[`${id}_${activeDateMarkDay}`]);
             if (allTargetsLocked) {
-                targetIds.forEach(id => {
-                    delete lockedCells[`${id}_${activeDateMarkDay}`];
-                });
+                targetIds.forEach(id => { delete lockedCells[`${id}_${activeDateMarkDay}`]; });
                 showToast(`已解除 ${currentMonth}/${activeDateMarkDay} 共 ${targetIds.length} 位同仁的假別／排班鎖定。`, "info");
             } else {
-                targetIds.forEach(id => {
-                    lockedCells[`${id}_${activeDateMarkDay}`] = true;
-                });
+                targetIds.forEach(id => { lockedCells[`${id}_${activeDateMarkDay}`] = true; });
                 showToast(`🔒 已鎖定 ${currentMonth}/${activeDateMarkDay} 共 ${targetIds.length} 位同仁的預定假期／班別！`, "success");
             }
 
@@ -1501,6 +1324,7 @@
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
         }
+
         function toggleDraftDrawnStaff(staffId) {
             const idx = draftDrawnStaffIds.indexOf(staffId);
             if (idx > -1) {
@@ -1518,11 +1342,7 @@
         }
 
         function toggleAllDrawnStaff(selectAll) {
-            if (selectAll) {
-                draftDrawnStaffIds = staffList.slice(0, 19).map(s => s.id);
-            } else {
-                draftDrawnStaffIds = [];
-            }
+            draftDrawnStaffIds = selectAll ? staffList.slice(0, 19).map(s => s.id) : [];
             renderAlreadyDrawnStaffGrid();
             updateDateMarkSupervisorLockUI();
         }
@@ -1560,9 +1380,7 @@
                 opt.textContent = `${staff.name} (${staff.role})`;
                 select.appendChild(opt);
             });
-            if (!staffList.some(s => s.id === currentUser)) {
-                currentUser = staffList[0].id;
-            }
+            if (!staffList.some(s => s.id === currentUser)) currentUser = staffList[0].id;
             select.value = currentUser;
             updateSupervisorActionButtons();
         }
@@ -1592,7 +1410,6 @@
                 }
             }
 
-            // 整理該同仁在當月（含本次目標日期）的所有一般預班紀錄（排除紙本班別及免抽籤特殊假別）
             const isSpecialExempt = isExemptFromLottery(targetType);
             if (!isSpecialExempt) {
                 const regularBookings = [];
@@ -1610,7 +1427,6 @@
                     }
                 }
 
-                // 規則 2：預約 3 天（含）以上條件：僅限平日週一～週五，且 3 天皆必須為特休 v
                 if (regularBookings.length >= 3) {
                     const hasWeekend = regularBookings.some(b => b.dow === 0 || b.dow === 6);
                     const allPureV = regularBookings.every(b => b.type === 'v');
@@ -1630,10 +1446,7 @@
                 if (reservations[key] && reservations[key].type) {
                     const normType = normalizeLeaveCode(reservations[key].type);
                     if (isPaperShiftCode(normType)) continue;
-                    const dow = getDayOfWeek(d);
-                    if (dow === targetDow) {
-                        count++;
-                    }
+                    if (getDayOfWeek(d) === targetDow) count++;
                 }
             }
 
@@ -1765,31 +1578,13 @@
             const isCellLocked = !!lockedCells[cellKey];
 
             const cellLockedBadge = document.getElementById('modal-cell-locked-badge');
-            if (cellLockedBadge) {
-                if (isCellLocked) {
-                    cellLockedBadge.classList.remove('hidden');
-                } else {
-                    cellLockedBadge.classList.add('hidden');
-                }
-            }
+            if (cellLockedBadge) cellLockedBadge.classList.toggle('hidden', !isCellLocked);
 
             const paperSection = document.getElementById('supervisor-paper-shifts-section');
-            if (paperSection) {
-                if (isSupervisor) {
-                    paperSection.classList.remove('hidden');
-                } else {
-                    paperSection.classList.add('hidden');
-                }
-            }
+            if (paperSection) paperSection.classList.toggle('hidden', !isSupervisor);
 
             const lockSection = document.getElementById('modal-lock-section');
-            if (lockSection) {
-                if (isSupervisor) {
-                    lockSection.classList.remove('hidden');
-                } else {
-                    lockSection.classList.add('hidden');
-                }
-            }
+            if (lockSection) lockSection.classList.toggle('hidden', !isSupervisor);
 
             const lockCellBtnText = document.getElementById('modal-lock-cell-btn-text');
             const lockCellBtn = document.getElementById('modal-lock-cell-btn');
@@ -1886,27 +1681,21 @@
                 showToast("權限不足：僅限主管可維護紙本班別代碼！", "error");
                 return;
             }
-
             if (lockedCells[key] && !isSupervisor) {
                 showToast("🔒 此格預定假期／班別已由主管鎖定，無法自行修改！如需異動請聯繫主管。", "warning");
                 return;
             }
-
             if (lockedDates.includes(activeSelectedDate) && !isSupervisor) {
                 showToast("此日期已被管理員鎖定，無法進行預約！", "warning");
                 return;
             }
-
             if (!isShift) {
                 const dow = getDayOfWeek(activeSelectedDate);
                 if ((dow === 0 || dow === 6) && (leaveName === 'v' || leaveName.includes('(v)'))) {
                     showToast("【預班規則提醒】\n假日（星期六或星期日）不可預約特休 v，請選擇其他假別！", "warning");
                     return;
                 }
-
-                if (!checkFrequencyLimit(targetId, activeSelectedDate, leaveName)) {
-                    return;
-                }
+                if (!checkFrequencyLimit(targetId, activeSelectedDate, leaveName)) return;
             }
 
             reservations[key] = { type: normalizeLeaveCode(leaveName), timestamp: new Date().toISOString() };
@@ -1931,13 +1720,10 @@
             }
 
             delete reservations[key];
-            if (lockedCells[key]) {
-                delete lockedCells[key];
-            }
+            if (lockedCells[key]) delete lockedCells[key];
             const lotKey = `${currentYear}_${currentMonth}_${activeSelectedDate}`;
-            if (lotteryRecords[lotKey]) {
-                delete lotteryRecords[lotKey][targetId];
-            }
+            if (lotteryRecords[lotKey]) delete lotteryRecords[lotKey][targetId];
+
             saveActiveMonthData();
             closeBookingModal();
             renderCalendar();
@@ -1945,7 +1731,6 @@
             renderScheduleMatrix();
         }
 
-        // 主管功能：單獨鎖定／解除鎖定該同仁該日期的預定假期或班別
         function toggleActiveCellLock() {
             if (!activeSelectedDate) return;
             const operatorStaff = staffList.find(s => s.id === currentUser);
@@ -2006,6 +1791,7 @@
                 () => {
                     isPreviewMode = false;
                     previewBackupReservations = null;
+                    previewBackupDateMarks = null;
                     previewStats = null;
                     showBlankMatrixManually = false;
                     reservations = {};
@@ -2013,8 +1799,7 @@
                     lockedCells = {};
                     lotteryRecords = {};
                     dateMarks = {};
-                    const archiveKey = `medical_archived_${currentYear}_${currentMonth}`;
-                    localStorage.removeItem(archiveKey);
+                    localStorage.removeItem(`medical_archived_${currentYear}_${currentMonth}`);
                     saveActiveMonthData();
                     renderCalendar();
                     renderStaffSummaryDashboard();
@@ -2025,7 +1810,7 @@
         }
 
         /* =====================================================================
-           整份 Excel 排班表匯入（標準範本下載、預覽核對、清空班表、正式建檔）
+           整份 Excel 排班表匯入 / 範本下載 / 匯出（含註記列 + 班別/姓名雙欄）
            ===================================================================== */
         function updateExcelTemplateDesc() {
             const targetYear = parseInt(document.getElementById('excel-target-year').value, 10) || currentYear;
@@ -2034,10 +1819,10 @@
             const descEl = document.getElementById('excel-template-desc');
             const hintEl = document.getElementById('excel-dropzone-hint');
             if (descEl) {
-                descEl.textContent = `自動依選定年月產生完整 1~${daysInTarget} 日與全組 ${staffList.length} 位姓名，填入班別（如 v、/、長假期(/)、報備(v)、產假或 CO、D⁶ 等）即可 100% 精準匯入。`;
+                descEl.textContent = `自動依選定年月產生「註記／日期／星期」三列與 1~${daysInTarget} 日、「班別｜姓名」兩欄（全組 ${staffList.length} 位），可提前在「註記」列填入元旦休診、忘年會、月會等並一併匯入。`;
             }
             if (hintEl) {
-                hintEl.textContent = `系統僅精準匹配名單內 ${staffList.length} 位同仁姓名，解析後可先帶入主畫面檢查`;
+                hintEl.textContent = `系統會自動帶入「註記」列與名單內 ${staffList.length} 位同仁姓名，解析後可先帶入主畫面檢查`;
             }
         }
 
@@ -2080,29 +1865,50 @@
             const dowChars = ["日", "一", "二", "三", "四", "五", "六"];
 
             const aoa = [];
-            const row1 = ["人員 / 日期"];
-            const row2 = ["星期"];
+            const rowNote = ["註記", ""];
+            const rowDate = ["班別", "日期"];
+            const rowDow = ["", "星期"];
+
             for (let d = 1; d <= daysInTarget; d++) {
-                row1.push(d);
-                row2.push(dowChars[(firstDow + d - 1) % 7]);
+                rowNote.push(getDateMarkText(d) || "");
+                rowDate.push(d);
+                rowDow.push(dowChars[(firstDow + d - 1) % 7]);
             }
-            aoa.push(row1);
-            aoa.push(row2);
+            aoa.push(rowNote);
+            aoa.push(rowDate);
+            aoa.push(rowDow);
 
             staffList.forEach(staff => {
-                const r = [`${staff.name} (${staff.role})`];
+                const r = [staff.role, staff.name];
                 for (let d = 1; d <= daysInTarget; d++) {
-                    r.push("");
+                    const key = `${staff.id}_${d}`;
+                    const rawVal = reservations[key] ? normalizeLeaveCode(reservations[key].type) : '';
+                    if (rawVal) {
+                        if (isPaperShiftCode(rawVal)) {
+                            r.push(rawVal);
+                        } else {
+                            const dayState = evaluateDayLotteryState(d);
+                            const drawRes = dayState.needsLottery ? dayState.finalResults[staff.id] : null;
+                            r.push(drawRes === '×' ? '' : rawVal);
+                        }
+                    } else {
+                        r.push('');
+                    }
                 }
                 aoa.push(r);
             });
 
             const ws = XLSX.utils.aoa_to_sheet(aoa);
-            ws['!cols'] = [{ wch: 20 }, ...Array.from({ length: daysInTarget }, () => ({ wch: 6 }))];
+            ws['!merges'] = [{ s: { r: 1, c: 0 }, e: { r: 2, c: 0 } }];
+            ws['!cols'] = [
+                { wch: 15 },
+                { wch: 10 },
+                ...Array.from({ length: daysInTarget }, () => ({ wch: 8 }))
+            ];
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, `${targetYear}年${targetMonth}月預班範本`);
-            XLSX.writeFile(wb, `醫療服務組_${targetYear}年${targetMonth}月標準預班範本.xlsx`);
-            showToast(`已下載 ${targetYear} 年 ${targetMonth} 月標準匯入範本！`, "success");
+            XLSX.utils.book_append_sheet(wb, ws, `${targetYear}年${targetMonth}月預班表`);
+            XLSX.writeFile(wb, `醫療服務組_${targetYear}年${targetMonth}月預班總表.xlsx`);
+            showToast(`已下載 ${targetYear} 年 ${targetMonth} 月標準匯入範本（含「註記」列與「班別／姓名」兩欄）！`, "success");
         }
 
         function extractCleanStaffName(rawCell) {
@@ -2146,7 +1952,7 @@
                         const tempMap = {};
                         let hitCount = 0;
                         row.forEach((cell, cIdx) => {
-                            if (cIdx === 0) return;
+                            if (cIdx < 1) return;
                             const num = parseInt(String(cell).replace(/[^0-9]/g, ''), 10);
                             if (!isNaN(num) && num >= 1 && num <= daysInTarget && !Object.values(tempMap).includes(num)) {
                                 tempMap[cIdx] = num;
@@ -2165,6 +1971,33 @@
                         return;
                     }
 
+                    let noteRowIdx = -1;
+                    for (let r = 0; r < dateHeaderRowIdx; r++) {
+                        const firstCell = String((rows[r] && rows[r][0]) || '').trim();
+                        const secondCell = String((rows[r] && rows[r][1]) || '').trim();
+                        if (firstCell.includes('註記') || secondCell.includes('註記')) {
+                            noteRowIdx = r;
+                            break;
+                        }
+                    }
+                    if (noteRowIdx === -1 && dateHeaderRowIdx >= 1) {
+                        const prevRow = rows[dateHeaderRowIdx - 1] || [];
+                        const hasAnyNoteInPrev = Object.keys(dayColMap).some(cIdxStr => {
+                            const v = String(prevRow[parseInt(cIdxStr, 10)] || '').trim();
+                            return v && !/^(日|一|二|三|四|五|六|週.|星期.)$/.test(v);
+                        });
+                        if (hasAnyNoteInPrev) noteRowIdx = dateHeaderRowIdx - 1;
+                    }
+
+                    let nameColIdx = 0;
+                    for (let r = dateHeaderRowIdx + 1; r < rows.length; r++) {
+                        const c1Name = extractCleanStaffName(rows[r] && rows[r][1]);
+                        if (c1Name && staffList.some(s => s.name === c1Name)) {
+                            nameColIdx = 1;
+                            break;
+                        }
+                    }
+
                     if (currentYear !== targetYear || currentMonth !== targetMonth) {
                         currentYear = targetYear;
                         currentMonth = targetMonth;
@@ -2172,6 +2005,29 @@
                     }
 
                     const backupBeforePreview = deepCopy(reservations);
+                    const backupDateMarksBeforePreview = deepCopy(dateMarks);
+
+                    const parsedDateMarks = deepCopy(dateMarks);
+                    let importedNoteCount = 0;
+                    if (noteRowIdx !== -1) {
+                        const noteRow = rows[noteRowIdx] || [];
+                        Object.keys(dayColMap).forEach(colIdxStr => {
+                            const cIdx = parseInt(colIdxStr, 10);
+                            const dayNum = dayColMap[cIdx];
+                            const noteStr = noteRow[cIdx] !== undefined && noteRow[cIdx] !== null
+                                ? String(noteRow[cIdx]).trim()
+                                : '';
+                            if (noteStr) {
+                                const existingObj = parsedDateMarks[String(dayNum)] || {};
+                                parsedDateMarks[String(dayNum)] = {
+                                    mark: noteStr,
+                                    drawnStaffIds: Array.isArray(existingObj.drawnStaffIds) ? existingObj.drawnStaffIds : []
+                                };
+                                importedNoteCount++;
+                            }
+                        });
+                    }
+
                     const parsedReservations = {};
                     let matchedStaffCount = 0;
                     let importedCellCount = 0;
@@ -2179,8 +2035,8 @@
                     for (let r = dateHeaderRowIdx + 1; r < rows.length; r++) {
                         const row = rows[r];
                         if (!row || row.length === 0) continue;
-                        const cleanName = extractCleanStaffName(row[0]);
-                        if (!cleanName || cleanName === '星期') continue;
+                        const cleanName = extractCleanStaffName(row[nameColIdx]);
+                        if (!cleanName || cleanName === '星期' || cleanName === '日期' || cleanName === '班別' || cleanName === '註記') continue;
 
                         const staffObj = staffList.find(s => s.name === cleanName);
                         if (!staffObj) continue;
@@ -2188,6 +2044,7 @@
                         matchedStaffCount++;
                         Object.keys(dayColMap).forEach(colIdxStr => {
                             const cIdx = parseInt(colIdxStr, 10);
+                            if (cIdx <= nameColIdx) return;
                             const dayNum = dayColMap[cIdx];
                             const rawCell = row[cIdx];
                             if (rawCell !== null && rawCell !== undefined) {
@@ -2203,20 +2060,23 @@
                         });
                     }
 
-                    if (matchedStaffCount === 0) {
-                        showToast(`Excel 中未匹配到任何名單內的同仁姓名（目前名單共 ${staffList.length} 人）！`, "error");
+                    if (matchedStaffCount === 0 && importedNoteCount === 0) {
+                        showToast(`Excel 中未匹配到任何名單內的同仁姓名或註記內容（目前名單共 ${staffList.length} 人）！`, "error");
                         return;
                     }
 
                     previewBackupReservations = backupBeforePreview;
+                    previewBackupDateMarks = backupDateMarksBeforePreview;
                     isPreviewMode = true;
                     showBlankMatrixManually = true;
                     reservations = parsedReservations;
+                    dateMarks = parsedDateMarks;
                     previewStats = {
                         year: targetYear,
                         month: targetMonth,
                         matchedStaffCount,
                         importedCellCount,
+                        importedNoteCount,
                         fileName: file.name
                     };
 
@@ -2226,10 +2086,8 @@
                     renderScheduleMatrix();
 
                     const matrixEl = document.getElementById('schedule-matrix-table');
-                    if (matrixEl) {
-                        matrixEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
-                    showToast(`已成功解析「${file.name}」（匹配 ${matchedStaffCount} 位同仁、共 ${importedCellCount} 筆班別/預班），請檢視無誤後點擊「儲存正確班表」！`, "info");
+                    if (matrixEl) matrixEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    showToast(`已成功解析「${file.name}」（註記 ${importedNoteCount} 日、匹配 ${matchedStaffCount} 位同仁、共 ${importedCellCount} 筆班別/預班），請檢視無誤後點擊「儲存正確班表」！`, "info");
                 } catch (err) {
                     showToast("解析 Excel 檔案發生錯誤：" + err.message, "error");
                 }
@@ -2239,29 +2097,31 @@
 
         function discardExcelPreview() {
             if (!isPreviewMode) return;
-            showConfirmDialog("確定要放棄本次 Excel 匯入預覽，並還原成匯入前的班表嗎？", () => {
+            showConfirmDialog("確定要放棄本次 Excel 匯入預覽，並還原成匯入前的班表與註記嗎？", () => {
                 reservations = previewBackupReservations || {};
+                dateMarks = previewBackupDateMarks || {};
                 isPreviewMode = false;
                 previewBackupReservations = null;
+                previewBackupDateMarks = null;
                 previewStats = null;
                 renderCalendar();
                 renderStaffSummaryDashboard();
                 renderScheduleMatrix();
-                showToast("已放棄預覽並還原先前班表。", "info");
+                showToast("已放棄預覽並還原先前班表與註記。", "info");
             });
         }
 
         function confirmSaveOfficialSchedule() {
             const msg = isPreviewMode
-                ? `確定將 ${currentYear} 年 ${currentMonth} 月的預覽班表「正式建檔」並同步至雲端嗎？（將覆蓋該月份原有預班紀錄）`
+                ? `確定將 ${currentYear} 年 ${currentMonth} 月的預覽班表與註記「正式建檔」並同步至雲端嗎？（將覆蓋該月份原有預班紀錄）`
                 : `確定要儲存 ${currentYear} 年 ${currentMonth} 月份的「正確班表」並同步至雲端嗎？`;
 
             showConfirmDialog(msg, () => {
                 isPreviewMode = false;
                 previewBackupReservations = null;
+                previewBackupDateMarks = null;
                 previewStats = null;
-                const archiveKey = `medical_archived_${currentYear}_${currentMonth}`;
-                localStorage.setItem(archiveKey, JSON.stringify({
+                localStorage.setItem(`medical_archived_${currentYear}_${currentMonth}`, JSON.stringify({
                     archivedAt: new Date().toISOString(),
                     count: Object.keys(reservations).length
                 }));
@@ -2269,7 +2129,7 @@
                 renderCalendar();
                 renderStaffSummaryDashboard();
                 renderScheduleMatrix();
-                showToast(`✅ ${currentYear} 年 ${currentMonth} 月正確班表已正式儲存建檔並同步雲端！`, "success");
+                showToast(`✅ ${currentYear} 年 ${currentMonth} 月正確班表與註記已正式儲存建檔並同步雲端！`, "success");
             });
         }
 
@@ -2283,6 +2143,7 @@
                 () => {
                     isPreviewMode = false;
                     previewBackupReservations = null;
+                    previewBackupDateMarks = null;
                     previewStats = null;
                     showBlankMatrixManually = false;
                     reservations = {};
@@ -2290,8 +2151,7 @@
                     lockedCells = {};
                     lotteryRecords = {};
                     dateMarks = {};
-                    const archiveKey = `medical_archived_${currentYear}_${currentMonth}`;
-                    localStorage.removeItem(archiveKey);
+                    localStorage.removeItem(`medical_archived_${currentYear}_${currentMonth}`);
                     saveActiveMonthData();
                     renderCalendar();
                     renderStaffSummaryDashboard();
@@ -2325,7 +2185,6 @@
                         const normalizedType = normalizeLeaveCode(reservations[key].type);
                         const lockMark = lockedCells[key] ? '🔒' : '';
 
-                        // 若為班別代號（如 S2、E6、CO、D⁶ 等），歸類至「預訂班別」，不計入假期已登記天數
                         if (isPaperShiftCode(normalizedType)) {
                             shiftDetails.push(`${d}日(${lockMark}${normalizedType})`);
                             continue;
@@ -2419,21 +2278,19 @@
             if (!table) return;
 
             const hasAnyBookings = Object.keys(reservations).some(k => reservations[k] && reservations[k].type);
+            const hasAnyMarks = Object.keys(dateMarks).some(k => {
+                const m = dateMarks[k];
+                return m && ((typeof m.mark === 'string' && m.mark.trim()) || (Array.isArray(m.drawnStaffIds) && m.drawnStaffIds.length > 0));
+            });
             const archiveKey = `medical_archived_${currentYear}_${currentMonth}`;
             const isArchived = !!localStorage.getItem(archiveKey);
 
-            if (allStaffLabel) {
-                allStaffLabel.textContent = `全組 ${staffList.length} 人班表`;
-            }
+            if (allStaffLabel) allStaffLabel.textContent = `全組 ${staffList.length} 人班表`;
 
             if (previewBanner) {
-                if (isPreviewMode) {
-                    previewBanner.classList.remove('hidden');
-                    if (previewSummary && previewStats) {
-                        previewSummary.textContent = `檔案「${previewStats.fileName}」已解析（匹配 ${previewStats.matchedStaffCount} 位同仁、共 ${previewStats.importedCellCount} 筆預班/班別）。請檢視無誤後點擊「儲存正確班表」正式建檔！`;
-                    }
-                } else {
-                    previewBanner.classList.add('hidden');
+                previewBanner.classList.toggle('hidden', !isPreviewMode);
+                if (isPreviewMode && previewSummary && previewStats) {
+                    previewSummary.textContent = `檔案「${previewStats.fileName}」已解析（註記 ${previewStats.importedNoteCount || 0} 日、匹配 ${previewStats.matchedStaffCount} 位同仁、共 ${previewStats.importedCellCount} 筆預班/班別）。請檢視無誤後點擊「儲存正確班表」正式建檔！`;
                 }
             }
 
@@ -2441,7 +2298,7 @@
                 if (isPreviewMode) {
                     archiveBadge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 animate-pulse";
                     archiveBadge.textContent = "預覽核對中";
-                } else if (isArchived || hasAnyBookings) {
+                } else if (isArchived || hasAnyBookings || hasAnyMarks) {
                     archiveBadge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300";
                     archiveBadge.textContent = "已正式建檔";
                 } else {
@@ -2450,7 +2307,7 @@
                 }
             }
 
-            if (!hasAnyBookings && !isPreviewMode && !showBlankMatrixManually) {
+            if (!hasAnyBookings && !hasAnyMarks && !isPreviewMode && !showBlankMatrixManually) {
                 if (emptyTitleEl) emptyTitleEl.textContent = `${currentYear}年${currentMonth}月 排班表目前為空白狀態`;
                 if (emptyStateEl) emptyStateEl.classList.remove('hidden');
                 if (wrapper) wrapper.classList.add('hidden');
@@ -2465,18 +2322,19 @@
 
             table.innerHTML = '';
 
-            let trHead1 = `<tr class="bg-slate-100 text-slate-700 border-b border-slate-200"><th class="p-2 border-r border-slate-200 font-bold sticky left-0 bg-slate-100 z-10">人員 / 日期</th>`;
+            // 註記在日期數字上方，且所有日期數字底部對齊
+            let trHead1 = `<tr class="bg-slate-100 text-slate-700 border-b border-slate-200"><th class="p-2 border-r border-slate-200 font-bold sticky left-0 bg-slate-100 z-10 align-middle">人員 / 日期</th>`;
             for (let d = 1; d <= totalDays; d++) {
                 const dow = getDayOfWeek(d);
                 const markText = getDateMarkText(d);
                 const drawnCount = getDateDrawnStaffIds(d).length;
                 const markPill = markText
-                    ? `<div class="text-[9px] font-extrabold text-purple-800 bg-purple-100 border border-purple-200 rounded px-1 mt-0.5 truncate max-w-[54px] mx-auto">${markText}</div>`
+                    ? `<div class="text-[9px] font-extrabold text-purple-800 bg-purple-100 border border-purple-200 rounded px-1 mb-0.5 truncate max-w-[54px] mx-auto">${markText}</div>`
                     : '';
                 const drawnDot = drawnCount > 0
                     ? `<span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 ml-0.5 align-middle" title="已設定 ${drawnCount} 位已抽班"></span>`
                     : '';
-                trHead1 += `<th onclick="openDateMarkModal(${d}, event)" title="點選開啟 ${currentMonth}/${d} 日期標記維護選單" class="p-1.5 border-r border-slate-200 cursor-pointer hover:bg-indigo-100/80 transition ${dow===0||dow===6?'text-red-500 font-bold':''}"><div>${d}${drawnDot}</div>${markPill}</th>`;
+                trHead1 += `<th onclick="openDateMarkModal(${d}, event)" title="點選開啟 ${currentMonth}/${d} 日期標記維護選單" class="p-1.5 border-r border-slate-200 cursor-pointer hover:bg-indigo-100/80 transition align-bottom ${dow===0||dow===6?'text-red-500 font-bold':''}">${markPill}<div>${d}${drawnDot}</div></th>`;
             }
             trHead1 += `</tr>`;
 
@@ -2561,7 +2419,6 @@
         }
 
         function matrixCellClick(staffId, day) {
-            // 保留頂部 currentUser 操作者身分，若點擊非本人格子則跳出醒目確認視窗
             if (staffId !== currentUser) {
                 const operatorStaff = staffList.find(s => s.id === currentUser);
                 const targetStaff = staffList.find(s => s.id === staffId);
@@ -2570,9 +2427,7 @@
 
                 showConfirmDialog(
                     `您目前頂部選擇的操作身分是：【${operatorLabel}】\n\n您點選要預約／修改的是：【${targetLabel}】\n日期：${currentYear}年${currentMonth}月${day}日\n\n⚠️ 這不是您本人的班表列，請確認是否要為「${targetStaff ? targetStaff.name : targetLabel}」進行預約或班別維護？`,
-                    () => {
-                        openBookingModal(day, staffId);
-                    },
+                    () => { openBookingModal(day, staffId); },
                     {
                         title: '⚠️ 非本人排班確認提醒',
                         okText: '確定繼續預約',
@@ -2587,19 +2442,22 @@
 
         function exportScheduleExcel() {
             let data = [];
-            let row1 = ["人員 / 日期"];
-            for (let d = 1; d <= totalDays; d++) row1.push(d);
-            data.push(row1);
-
-            let row2 = ["星期"];
+            let rowNote = ["註記", ""];
+            let rowDate = ["班別", "日期"];
+            let rowDow = ["", "星期"];
             const dowChars = ["日","一","二","三","四","五","六"];
+
             for (let d = 1; d <= totalDays; d++) {
-                row2.push(dowChars[getDayOfWeek(d)]);
+                rowNote.push(getDateMarkText(d) || "");
+                rowDate.push(d);
+                rowDow.push(dowChars[getDayOfWeek(d)]);
             }
-            data.push(row2);
+            data.push(rowNote);
+            data.push(rowDate);
+            data.push(rowDow);
 
             staffList.forEach(staff => {
-                let r = [`${staff.name} (${staff.role})`];
+                let r = [staff.role, staff.name];
                 for (let d = 1; d <= totalDays; d++) {
                     const key = `${staff.id}_${d}`;
                     const rawVal = reservations[key] ? normalizeLeaveCode(reservations[key].type) : '';
@@ -2619,7 +2477,12 @@
             });
 
             const ws = XLSX.utils.aoa_to_sheet(data);
-            ws['!cols'] = [{ wch: 20 }, ...Array.from({ length: totalDays }, () => ({ wch: 6 }))];
+            ws['!merges'] = [{ s: { r: 1, c: 0 }, e: { r: 2, c: 0 } }];
+            ws['!cols'] = [
+                { wch: 15 },
+                { wch: 10 },
+                ...Array.from({ length: totalDays }, () => ({ wch: 8 }))
+            ];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, `${currentYear}年${currentMonth}月預班表`);
             XLSX.writeFile(wb, `醫療服務組_${currentYear}年${currentMonth}月預班總表.xlsx`);
@@ -2631,11 +2494,9 @@
             
             let overbookedDays = [];
             for (let d = 1; d <= totalDays; d++) {
-                if (lockedDates.includes(d)) continue; // 已關閉預約（鎖班）之日期排除抽籤檢核
+                if (lockedDates.includes(d)) continue;
                 const state = evaluateDayLotteryState(d);
-                if (state.needsLottery) {
-                    overbookedDays.push({ day: d, state });
-                }
+                if (state.needsLottery) overbookedDays.push({ day: d, state });
             }
 
             if (overbookedDays.length === 0) {
@@ -2692,20 +2553,15 @@
                 `當日預約 ${state.count} 人，准許休假名額 ${state.quota} 人（免抽籤必休 ○ 籤：${state.exemptWinCount} 人；可抽中 ○ 籤名額：${state.maxDrawWinners} 人）。超過名額者皆為 × 籤。`;
 
             const statusEl = document.getElementById('lottery-status-text');
-            if (statusEl) {
-                statusEl.textContent = `目前狀態：已產生 ${state.totalCircleCount} / ${state.quota} 個 ○ 籤（需抽籤者剩餘 ${state.undrawnList.length} 人）`;
-            }
+            if (statusEl) statusEl.textContent = `目前狀態：已產生 ${state.totalCircleCount} / ${state.quota} 個 ○ 籤（需抽籤者剩餘 ${state.undrawnList.length} 人）`;
 
             const batchBtn = document.getElementById('admin-batch-lottery-btn');
-            if (batchBtn) {
-                batchBtn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> 一鍵隨機抽籤(取${state.maxDrawWinners}人)`;
-            }
+            if (batchBtn) batchBtn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> 一鍵隨機抽籤(取${state.maxDrawWinners}人)`;
 
             const sel = document.getElementById('lottery-person-select');
             if (sel) {
                 sel.innerHTML = '';
                 const availableList = state.undrawnList;
-
                 if (availableList.length === 0) {
                     const opt = document.createElement('option');
                     opt.value = "";
@@ -2737,7 +2593,6 @@
             listEl.innerHTML = '';
 
             const state = evaluateDayLotteryState(activeLotteryDate);
-
             if (state.bookings.length === 0) {
                 listEl.innerHTML = `<div class="text-xs text-slate-400 italic text-center py-3">當日尚無預約紀錄。</div>`;
                 return;
@@ -2813,11 +2668,9 @@
 
             let result = '×';
             if (remainingWinners > 0) {
-                if (remainingWinners >= remainingPoolCount) {
-                    result = '○';
-                } else {
-                    result = Math.random() < (remainingWinners / remainingPoolCount) ? '○' : '×';
-                }
+                result = remainingWinners >= remainingPoolCount
+                    ? '○'
+                    : (Math.random() < (remainingWinners / remainingPoolCount) ? '○' : '×');
             }
 
             lotteryRecords[lotKey][staffId] = result;
@@ -2858,13 +2711,8 @@
             const winners = shuffled.slice(0, state.maxDrawWinners);
             const losers = shuffled.slice(state.maxDrawWinners);
 
-            winners.forEach(id => {
-                newRecords[id] = '○';
-            });
-
-            losers.forEach(id => {
-                newRecords[id] = '×';
-            });
+            winners.forEach(id => { newRecords[id] = '○'; });
+            losers.forEach(id => { newRecords[id] = '×'; });
 
             lotteryRecords[lotKey] = newRecords;
             const totalWinnersCount = state.exemptWinCount + winners.length;
@@ -2893,7 +2741,6 @@
             showToast("已重置此日期的抽籤結果。", "info");
         }
 
-        // Leave & Custom Leave Functions
         function openLeaveModal() { document.getElementById('leave-modal').classList.remove('hidden'); renderCustomLeaveTags(); }
         function closeLeaveModal() { document.getElementById('leave-modal').classList.add('hidden'); }
         function openRulesModal() { document.getElementById('rules-modal').classList.remove('hidden'); }
@@ -3049,7 +2896,7 @@
         }
 
         /* =====================================================================
-           ☁️ 雲端同步（Apps Script + 雲端硬碟）
+           雲端同步相容機制（離線或無雲端回應時自動安全回退本機狀態）
            ===================================================================== */
         const CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbyrWqscoTsifWO_B3_5HrvPvnjFPWeIpwaVHdzSJLEDO5h2yz-LhkvN4DPKA7-4dAw4/exec';
         const CLOUD_POLL_SECONDS = 10;
@@ -3130,6 +2977,7 @@
                 setCloudStatus('ok', json);
                 if (cloudEmpty) cloudPushNow();
             } catch (err) {
+                cloudReady = true;
                 setCloudStatus('bad', null, err);
             }
         }
@@ -3195,7 +3043,7 @@
                 el.textContent = '⏳ 上傳中…';
             } else if (type === 'bad') {
                 el.className = base + 'bg-rose-50 text-rose-700 border-rose-200';
-                el.textContent = '⚠️ 雲端未連線（修改先存本機）';
+                el.textContent = '⚠️ 本機模式（修改已儲存）';
                 el.title = err ? err.message : '';
             } else {
                 el.className = base + 'bg-emerald-50 text-emerald-700 border-emerald-200';
