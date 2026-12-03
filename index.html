@@ -532,7 +532,7 @@
                     </div>
                     <div class="space-y-1">
                         <p class="text-sm font-extrabold text-slate-800">請選擇排班表 Excel 檔案 (.xlsx / .xls)</p>
-                        <p id="excel-dropzone-hint" class="text-xs text-slate-500">系統會自動帶入「註記」列與名單內 19 位同仁姓名，解析後可先帶入主畫面檢查</p>
+                        <p id="excel-dropzone-hint" class="text-xs text-slate-500">系統會依匯入檔案全面更新人員名單（班別、姓名與順序）、註記列與排班代號，並先帶入主畫面預覽</p>
                     </div>
                     <div class="pt-1 flex flex-wrap items-center justify-center gap-2.5">
                         <span class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xs inline-block">
@@ -858,6 +858,7 @@
         let isPreviewMode = false;
         let previewBackupReservations = null;
         let previewBackupDateMarks = null;
+        let previewBackupStaffList = null;
         let previewStats = null;
         let showBlankMatrixManually = false;
         let matrixViewMode = 'all';
@@ -1052,9 +1053,13 @@
             totalDays = new Date(currentYear, currentMonth, 0).getDate();
             startDayOfWeek = new Date(currentYear, currentMonth - 1, 1).getDay();
 
+            if (isPreviewMode && previewBackupStaffList) {
+                staffList = previewBackupStaffList;
+            }
             isPreviewMode = false;
             previewBackupReservations = null;
             previewBackupDateMarks = null;
+            previewBackupStaffList = null;
             previewStats = null;
             showBlankMatrixManually = false;
 
@@ -1792,6 +1797,7 @@
                     isPreviewMode = false;
                     previewBackupReservations = null;
                     previewBackupDateMarks = null;
+                    previewBackupStaffList = null;
                     previewStats = null;
                     showBlankMatrixManually = false;
                     reservations = {};
@@ -1822,7 +1828,7 @@
                 descEl.textContent = `自動依選定年月產生「註記／日期／星期」三列與 1~${daysInTarget} 日、「班別｜姓名」兩欄（全組 ${staffList.length} 位），可提前在「註記」列填入元旦休診、忘年會、月會等並一併匯入。`;
             }
             if (hintEl) {
-                hintEl.textContent = `系統會自動帶入「註記」列與名單內 ${staffList.length} 位同仁姓名，解析後可先帶入主畫面檢查`;
+                hintEl.textContent = `系統會依匯入檔案全面更新人員名單（班別、姓名與順序）、註記列與排班代號，並先帶入主畫面預覽`;
             }
         }
 
@@ -1915,8 +1921,7 @@
             if (rawCell === null || rawCell === undefined) return '';
             let str = String(rawCell).trim();
             str = str.replace(/[\(（].*?[\)）]/g, '').trim();
-            const matched = staffList.find(s => str === s.name || str.endsWith(s.name) || str.startsWith(s.name));
-            return matched ? matched.name : str;
+            return str;
         }
 
         function handleExcelScheduleFileSelect(event) {
@@ -1989,14 +1994,20 @@
                         if (hasAnyNoteInPrev) noteRowIdx = dateHeaderRowIdx - 1;
                     }
 
-                    let nameColIdx = 0;
-                    for (let r = dateHeaderRowIdx + 1; r < rows.length; r++) {
-                        const c1Name = extractCleanStaffName(rows[r] && rows[r][1]);
-                        if (c1Name && staffList.some(s => s.name === c1Name)) {
-                            nameColIdx = 1;
-                            break;
+                    // 偵測是否為「第0欄=班別、第1欄=姓名」雙欄格式
+                    const firstDayColIdx = Math.min(...Object.keys(dayColMap).map(Number));
+                    const headerRow = rows[dateHeaderRowIdx] || [];
+                    const subHeaderRow = rows[dateHeaderRowIdx + 1] || [];
+                    let isTwoColumnStaff = firstDayColIdx >= 2;
+                    if (!isTwoColumnStaff) {
+                        const h0 = String(headerRow[0] || '').trim();
+                        const h1 = String(headerRow[1] || '').trim();
+                        const s1 = String(subHeaderRow[1] || '').trim();
+                        if (h0.includes('班別') || h1.includes('日期') || s1.includes('星期')) {
+                            isTwoColumnStaff = true;
                         }
                     }
+                    const nameColIdx = isTwoColumnStaff ? 1 : 0;
 
                     if (currentYear !== targetYear || currentMonth !== targetMonth) {
                         currentYear = targetYear;
@@ -2006,7 +2017,9 @@
 
                     const backupBeforePreview = deepCopy(reservations);
                     const backupDateMarksBeforePreview = deepCopy(dateMarks);
+                    const backupStaffListBeforePreview = deepCopy(staffList);
 
+                    // 解析各日註記
                     const parsedDateMarks = deepCopy(dateMarks);
                     let importedNoteCount = 0;
                     if (noteRowIdx !== -1) {
@@ -2028,20 +2041,47 @@
                         });
                     }
 
+                    // 依匯入檔案的完整人員名單（班別、姓名與列順序）重建名單與對應班表
+                    const parsedStaffList = [];
                     const parsedReservations = {};
-                    let matchedStaffCount = 0;
+                    const usedStaffIds = new Set();
+                    const tsSuffix = Date.now();
                     let importedCellCount = 0;
 
                     for (let r = dateHeaderRowIdx + 1; r < rows.length; r++) {
                         const row = rows[r];
                         if (!row || row.length === 0) continue;
-                        const cleanName = extractCleanStaffName(row[nameColIdx]);
-                        if (!cleanName || cleanName === '星期' || cleanName === '日期' || cleanName === '班別' || cleanName === '註記') continue;
 
-                        const staffObj = staffList.find(s => s.name === cleanName);
-                        if (!staffObj) continue;
+                        const rawRoleCell = isTwoColumnStaff ? String(row[0] || '').trim() : '';
+                        const rawNameCell = row[nameColIdx];
+                        const cleanName = extractCleanStaffName(rawNameCell);
 
-                        matchedStaffCount++;
+                        if (!cleanName || ['星期', '日期', '班別', '註記', '人員 / 日期'].includes(cleanName)) continue;
+
+                        // 若既有名單有同名同仁則沿用其 ID（保留當前操作身分與歷史關聯），否則建立新同仁 ID
+                        let existingStaff = backupStaffListBeforePreview.find(s => s.name === cleanName && !usedStaffIds.has(s.id));
+                        let staffId = existingStaff ? existingStaff.id : `staff_imp_${parsedStaffList.length + 1}_${tsSuffix}`;
+                        usedStaffIds.add(staffId);
+
+                        // 優先採用匯入檔案的班別/職稱；若為單欄且儲存格含括號職稱則解析出來
+                        let finalRole = rawRoleCell;
+                        if (!finalRole) {
+                            const roleMatch = String(rawNameCell || '').match(/[\(（](.*?)[\)）]/);
+                            if (roleMatch && roleMatch[1]) {
+                                finalRole = roleMatch[1].trim();
+                            } else if (existingStaff) {
+                                finalRole = existingStaff.role;
+                            } else {
+                                finalRole = '同仁';
+                            }
+                        }
+
+                        parsedStaffList.push({
+                            id: staffId,
+                            name: cleanName,
+                            role: finalRole
+                        });
+
                         Object.keys(dayColMap).forEach(colIdxStr => {
                             const cIdx = parseInt(colIdxStr, 10);
                             if (cIdx <= nameColIdx) return;
@@ -2050,7 +2090,7 @@
                             if (rawCell !== null && rawCell !== undefined) {
                                 const code = normalizeLeaveCode(String(rawCell).trim());
                                 if (code && code !== '-') {
-                                    parsedReservations[`${staffObj.id}_${dayNum}`] = {
+                                    parsedReservations[`${staffId}_${dayNum}`] = {
                                         type: code,
                                         timestamp: new Date().toISOString()
                                     };
@@ -2060,34 +2100,40 @@
                         });
                     }
 
-                    if (matchedStaffCount === 0 && importedNoteCount === 0) {
-                        showToast(`Excel 中未匹配到任何名單內的同仁姓名或註記內容（目前名單共 ${staffList.length} 人）！`, "error");
+                    if (parsedStaffList.length === 0 && importedNoteCount === 0) {
+                        showToast("Excel 中未辨識到任何有效的人員列或註記內容，請確認檔案格式！", "error");
                         return;
                     }
 
                     previewBackupReservations = backupBeforePreview;
                     previewBackupDateMarks = backupDateMarksBeforePreview;
+                    previewBackupStaffList = backupStaffListBeforePreview;
                     isPreviewMode = true;
                     showBlankMatrixManually = true;
+
+                    if (parsedStaffList.length > 0) {
+                        staffList = parsedStaffList;
+                    }
                     reservations = parsedReservations;
                     dateMarks = parsedDateMarks;
                     previewStats = {
                         year: targetYear,
                         month: targetMonth,
-                        matchedStaffCount,
+                        matchedStaffCount: parsedStaffList.length,
                         importedCellCount,
                         importedNoteCount,
                         fileName: file.name
                     };
 
                     closeExcelScheduleModal();
+                    initUserSelect();
                     renderCalendar();
                     renderStaffSummaryDashboard();
                     renderScheduleMatrix();
 
                     const matrixEl = document.getElementById('schedule-matrix-table');
                     if (matrixEl) matrixEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    showToast(`已成功解析「${file.name}」（註記 ${importedNoteCount} 日、匹配 ${matchedStaffCount} 位同仁、共 ${importedCellCount} 筆班別/預班），請檢視無誤後點擊「儲存正確班表」！`, "info");
+                    showToast(`已成功解析「${file.name}」並更新最新名單（共 ${parsedStaffList.length} 位同仁、註記 ${importedNoteCount} 日、${importedCellCount} 筆班別/預班），請檢視無誤後點擊「儲存正確班表」！`, "info");
                 } catch (err) {
                     showToast("解析 Excel 檔案發生錯誤：" + err.message, "error");
                 }
@@ -2097,17 +2143,47 @@
 
         function discardExcelPreview() {
             if (!isPreviewMode) return;
-            showConfirmDialog("確定要放棄本次 Excel 匯入預覽，並還原成匯入前的班表與註記嗎？", () => {
+            showConfirmDialog("確定要放棄本次 Excel 匯入預覽，並還原成匯入前的人員名單、班表與註記嗎？", () => {
                 reservations = previewBackupReservations || {};
                 dateMarks = previewBackupDateMarks || {};
+                if (previewBackupStaffList) {
+                    staffList = previewBackupStaffList;
+                }
                 isPreviewMode = false;
                 previewBackupReservations = null;
                 previewBackupDateMarks = null;
+                previewBackupStaffList = null;
                 previewStats = null;
+                initUserSelect();
                 renderCalendar();
                 renderStaffSummaryDashboard();
                 renderScheduleMatrix();
-                showToast("已放棄預覽並還原先前班表與註記。", "info");
+                showToast("已放棄預覽並還原先前人員名單、班表與註記。", "info");
+            });
+        }
+
+        function confirmSaveOfficialSchedule() {
+            const msg = isPreviewMode
+                ? `確定將 ${currentYear} 年 ${currentMonth} 月的預覽班表、最新人員名單（共 ${staffList.length} 人）與註記「正式建檔」並同步至雲端嗎？（將覆蓋該月份原有預班紀錄）`
+                : `確定要儲存 ${currentYear} 年 ${currentMonth} 月份的「正確班表」並同步至雲端嗎？`;
+
+            showConfirmDialog(msg, () => {
+                isPreviewMode = false;
+                previewBackupReservations = null;
+                previewBackupDateMarks = null;
+                previewBackupStaffList = null;
+                previewStats = null;
+                localStorage.setItem('medical_staff_list', JSON.stringify(staffList));
+                localStorage.setItem(`medical_archived_${currentYear}_${currentMonth}`, JSON.stringify({
+                    archivedAt: new Date().toISOString(),
+                    count: Object.keys(reservations).length
+                }));
+                saveActiveMonthData();
+                initUserSelect();
+                renderCalendar();
+                renderStaffSummaryDashboard();
+                renderScheduleMatrix();
+                showToast(`✅ ${currentYear} 年 ${currentMonth} 月正確班表、最新人員名單與註記已正式儲存建檔並同步雲端！`, "success");
             });
         }
 
