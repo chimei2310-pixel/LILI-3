@@ -99,7 +99,7 @@
                         <span>設為預設開啟月份</span>
                     </label>
                     <span id="default-month-mode-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200">
-                        自動偵測最新月份
+                        ✨ 自動偵測最新已建檔月份
                     </span>
                 </div>
             </div>
@@ -119,6 +119,7 @@
             <div class="flex flex-wrap items-center gap-4">
                 <div class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block shadow-2xs"></span><span>可預約</span></div>
                 <div class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full bg-cyan-500 inline-block shadow-2xs"></span><span>已預約未滿額</span></div>
+                <div class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full bg-violet-500 inline-block shadow-2xs"></span><span>已完成抽班 (不可再預班)</span></div>
                 <div class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full bg-slate-400 inline-block shadow-2xs"></span><span>已鎖班</span></div>
                 <div class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block shadow-2xs"></span><span>已達上限 (一般2人/長假報備1人/病產育3人)</span></div>
                 <div class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block shadow-2xs"></span><span>超額警戒 (需抽籤)</span></div>
@@ -155,7 +156,7 @@
                     <h3 class="font-bold text-sm text-slate-900 tracking-tight">同仁預約狀況與登記天數清單看板</h3>
                 </div>
                 <span class="text-xs text-slate-600 font-medium bg-slate-100/80 px-3 py-1 rounded-lg border border-slate-200/60">
-                    掌握每位同仁登記天數（0天以紅底標示，方便主管提醒；紙本班別不計入預班天數）
+                    掌握每位同仁登記天數（0天以紅底標示，方便主管提醒；紙本班別、鎖班日與抽籤未中籤不計入預班天數）
                 </span>
             </div>
             <div id="staff-summary-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -422,7 +423,7 @@
                     <span class="font-bold text-slate-900">4. 長天數預班：</span>預 4 天請走報備程序；預 5 天（含）以上請走長假申請。
                 </div>
                 <div class="bg-amber-50 p-3 rounded-xl border border-amber-300 text-amber-900">
-                    <span class="font-bold">5. 頻率限制與鎖定日排除：</span>不能同時預約 2 個或以上的週一、週六或週日（產假、病假、育嬰留停除外）。若某日經主管鎖定不開放預約（已鎖班），該日所有同仁的紀錄皆排除所有預班規則（等同沒有預約），不佔用預班天數與頻率額度。
+                    <span class="font-bold">5. 頻率限制與排除規則：</span>不能同時預約 2 個或以上的週一、週六或週日（產假、病假、育嬰留停除外）。若某日經主管鎖定不開放預約（已鎖班），或抽籤結果為未中籤（× 籤），該紀錄皆排除所有預班規則（等同沒有預約），不影響同仁改預約其他日期。
                 </div>
 
                 <div class="text-[11px] font-bold text-indigo-700 tracking-wide pt-2 border-t border-slate-100">【每日名額上限與線上抽籤規範】</div>
@@ -432,8 +433,8 @@
                 <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
                     <span class="font-bold text-slate-900">7. 病假／產假／育嬰假名額：</span>當日有病假、產假、育嬰假（含育嬰留停）者，免抽必休者外，1 天維持可以再預 2 人（超過名額才需抽籤）。
                 </div>
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-                    <span class="font-bold text-slate-900">8. 免抽籤資格與嚴格名額檢核：</span>一般情況可預約名額為 2 人；預約長假期、報備、病假、產假、育嬰假者排除抽籤資格，直接列為必休人選（○ 籤）。其餘參與抽籤同仁依當日可抽名額搶剩餘 ○ 籤，超過名額者一律為 × 籤並取消預約。
+                <div class="bg-violet-50 p-3 rounded-xl border border-violet-300 text-violet-950">
+                    <span class="font-bold">8. 已完成抽班日期鎖定與免抽資格：</span>一般情況可預約名額為 2 人；預約長假期、報備、病假、產假、育嬰假者免抽籤列為必休（○ 籤）。凡已完成抽班程序的日期將以紫羅蘭色標示，其他人不可再預約該日。
                 </div>
             </div>
             <div class="flex justify-end pt-2 border-t border-slate-100">
@@ -614,7 +615,7 @@
                                 已抽班同仁挑選（最多 <span id="drawn-staff-max-count">19</span> 位全組同仁，不列入抽班規則）
                             </h4>
                             <p class="text-[11px] text-amber-800 mt-0.5">
-                                勾選「已抽班」的同仁，當日排班/假別不計入抽班超額警戒、抽籤名額爭搶與抽籤刷除規則。
+                                勾選「已抽班」的同仁，當日排班/假別不計入抽班超額警戒與抽籤刷除，且該日將標示為已完成抽班（限制其他人不可再預約）。
                             </p>
                         </div>
                         <div class="flex items-center space-x-1.5">
@@ -639,7 +640,7 @@
                         </span>
                     </div>
                     <p class="text-[11px] text-slate-500 leading-relaxed">
-                        可針對上方勾選的同仁（若未勾選則套用至當日所有已預約同仁）鎖定或解鎖預定假期，或直接關閉整日預約並排除抽班。
+                        可針對上方勾選的同仁（若未勾選則套用至當日所有已預約同仁）鎖定或解鎖預定假期，或直接關閉整日預約並排除全員規則。
                     </p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
                         <button type="button" id="date-mark-lock-cells-btn" onclick="toggleDateMarkSelectedCellsLock()" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 shadow-xs">
@@ -809,6 +810,11 @@
         function isCurrentUserResetAuthorized() {
             const staff = staffList.find(s => s.id === currentUser);
             return !!(staff && SUPERVISOR_RESET_NAMES.includes(staff.name.trim()));
+        }
+
+        function isCurrentUserSupervisor() {
+            const operatorStaff = staffList.find(s => s.id === currentUser);
+            return isCurrentUserResetAuthorized() || !!(operatorStaff && operatorStaff.role.includes('組長'));
         }
 
         function updateSupervisorActionButtons() {
@@ -1016,17 +1022,13 @@
             return Array.isArray(lockedDates) && lockedDates.includes(Number(day));
         }
 
-        // 判斷某同仁某日是否有效計入預班規則（排除紙本班別、已抽班、以及主管鎖定整日不開放預約的日期）
-        function isEffectiveReservationForRules(staffId, day) {
+        // 判斷某日是否「已完成抽班程序」（包含已完成線上抽籤，或於日期標記選單設定已抽班同仁）
+        function isDayDrawnCompleted(day) {
             if (isDayLockedForRules(day)) return false;
-            const dayMarkObj = dateMarks[String(day)] || {};
-            const drawnIds = Array.isArray(dayMarkObj.drawnStaffIds) ? dayMarkObj.drawnStaffIds : [];
-            if (drawnIds.includes(staffId)) return false;
-
-            const key = `${staffId}_${day}`;
-            if (!reservations[key] || !reservations[key].type) return false;
-            const normalizedType = normalizeLeaveCode(reservations[key].type);
-            return !isPaperShiftCode(normalizedType);
+            const drawnIds = getDateDrawnStaffIds(day);
+            if (drawnIds.length > 0) return true;
+            const state = evaluateDayLotteryState(day);
+            return !!state.isLotteryCompleted;
         }
 
         function getDayBookingsList(day) {
@@ -1155,6 +1157,17 @@
                 exemptBookings, nonExemptBookings, exemptWinCount, maxDrawWinners,
                 currentDrawWinners, undrawnList, finalResults, totalCircleCount
             };
+        }
+
+        // 判斷該同仁在某日是否為「抽籤未中籤（× 籤）」— 若未中籤，規則檢核完全視為沒有預約
+        function isLoserInDayLottery(staffId, day) {
+            if (isDayLockedForRules(day)) return true;
+            const key = `${staffId}_${day}`;
+            if (!reservations[key] || !reservations[key].type) return false;
+            const normType = normalizeLeaveCode(reservations[key].type);
+            if (isPaperShiftCode(normType)) return false;
+            const dayState = evaluateDayLotteryState(day);
+            return !!(dayState.needsLottery && dayState.finalResults[staffId] === '×');
         }
 
         window.onload = function() {
@@ -1390,9 +1403,7 @@
             const section = document.getElementById('date-mark-supervisor-lock-section');
             if (!section || !activeDateMarkDay) return;
 
-            const operatorStaff = staffList.find(s => s.id === currentUser);
-            const isSupervisor = isCurrentUserResetAuthorized() || (operatorStaff && operatorStaff.role.includes('組長'));
-            if (!isSupervisor) {
+            if (!isCurrentUserSupervisor()) {
                 section.classList.add('hidden');
                 return;
             }
@@ -1438,9 +1449,7 @@
 
         function toggleDateMarkSelectedCellsLock() {
             if (!activeDateMarkDay) return;
-            const operatorStaff = staffList.find(s => s.id === currentUser);
-            const isSupervisor = isCurrentUserResetAuthorized() || (operatorStaff && operatorStaff.role.includes('組長'));
-            if (!isSupervisor) {
+            if (!isCurrentUserSupervisor()) {
                 showToast("權限不足：僅限主管可鎖定或解除鎖定同仁預定假期！", "error");
                 return;
             }
@@ -1472,9 +1481,7 @@
 
         function toggleDateMarkFullDayLock() {
             if (!activeDateMarkDay) return;
-            const operatorStaff = staffList.find(s => s.id === currentUser);
-            const isSupervisor = isCurrentUserResetAuthorized() || (operatorStaff && operatorStaff.role.includes('組長'));
-            if (!isSupervisor) {
+            if (!isCurrentUserSupervisor()) {
                 showToast("權限不足：僅限主管可關閉或開啟整日預約！", "error");
                 return;
             }
@@ -1485,7 +1492,7 @@
                 showToast(`已解除 ${currentMonth}/${activeDateMarkDay} 的鎖班限制，恢復開放預約與抽籤檢核。`, "info");
             } else {
                 lockedDates.push(activeDateMarkDay);
-                showToast(`🔒 已鎖定 ${currentMonth}/${activeDateMarkDay}（關閉整日預約，並自動排除全員抽班檢核）。`, "success");
+                showToast(`🔒 已鎖定 ${currentMonth}/${activeDateMarkDay}（關閉整日預約，並自動排除全員預班規則）。`, "success");
             }
 
             saveActiveMonthData();
@@ -1587,8 +1594,9 @@
             if (!isSpecialExempt) {
                 const regularBookings = [];
                 for (let d = 1; d <= totalDays; d++) {
-                    // 鎖定日不計入個人預班天數與規則限制
+                    // 鎖定日與抽籤未中籤（× 籤）皆等同沒有預約，不計入個人預班天數與規則限制
                     if (isDayLockedForRules(d)) continue;
+                    if (d !== targetDay && isLoserInDayLottery(staffId, d)) continue;
 
                     if (d === targetDay) {
                         regularBookings.push({ day: d, type: targetType, dow: targetDow });
@@ -1623,6 +1631,8 @@
                 if (d === targetDay) continue;
                 // 主管鎖定不開放預約的日期，所有同仁紀錄排除所有預班規則（等同沒有預約）
                 if (isDayLockedForRules(d)) continue;
+                // 若該日抽籤結果為未中籤（× 籤），等同沒有預約，不計入週一/週六/週日次數
+                if (isLoserInDayLottery(staffId, d)) continue;
 
                 const key = `${staffId}_${d}`;
                 if (reservations[key] && reservations[key].type) {
@@ -1661,19 +1671,26 @@
                 const { bookings, count, quota, needsLottery, isLotteryCompleted, finalResults } = state;
                 const drawnBookings = getDayAlreadyDrawnBookingsList(day);
                 const paperShifts = getDayPaperShiftsList(day);
+                const isDrawnDone = isDayDrawnCompleted(day);
 
                 let bgClass = "bg-white hover:border-blue-400";
                 let badgeHtml = `<span class="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">可預約</span>`;
+                let footerStatusText = '可預約';
 
                 if (isLocked) {
                     bgClass = "bg-slate-100 border-slate-300 opacity-75";
                     badgeHtml = `<span class="text-[10px] font-semibold text-slate-500 bg-slate-200 px-2 py-0.5 rounded-md">已鎖班</span>`;
+                    footerStatusText = '已關閉';
                 } else if (needsLottery && !isLotteryCompleted) {
                     bgClass = "bg-rose-50 border-rose-300";
                     badgeHtml = `<span class="text-[10px] font-semibold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md animate-pulse">超額警戒(需抽籤)</span>`;
-                } else if (needsLottery && isLotteryCompleted) {
-                    bgClass = "bg-amber-50/80 border-amber-300";
-                    badgeHtml = `<span class="text-[10px] font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">已抽籤 (${state.totalCircleCount}/${quota}人)</span>`;
+                } else if (isDrawnDone) {
+                    bgClass = "bg-violet-50 border-violet-300 hover:border-violet-400";
+                    const drawnInfo = isLotteryCompleted
+                        ? `已完成抽班 (${state.totalCircleCount}/${quota}人)`
+                        : `已完成抽班 (不可再預班)`;
+                    badgeHtml = `<span class="text-[10px] font-bold text-violet-800 bg-violet-100 border border-violet-200 px-2 py-0.5 rounded-md">🔒 ${drawnInfo}</span>`;
+                    footerStatusText = '已完成抽班(不可預班)';
                 } else if (count === quota) {
                     bgClass = "bg-amber-50/60 border-amber-300";
                     badgeHtml = `<span class="text-[10px] font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">已達上限 (${count}/${quota}人)</span>`;
@@ -1684,7 +1701,7 @@
 
                 const cell = document.createElement('div');
                 cell.className = `${bgClass} rounded-2xl p-3 border border-slate-200 shadow-xs flex flex-col justify-between min-h-[135px] transition cursor-pointer relative group`;
-                cell.onclick = () => openBookingModal(day, currentUser);
+                cell.onclick = () => handleDayBookingAttempt(day, currentUser);
 
                 let bookingsHtml = '';
                 bookings.forEach(b => {
@@ -1703,7 +1720,7 @@
 
                 drawnBookings.forEach(db => {
                     const lockIcon = db.isCellLocked ? ' 🔒' : '';
-                    bookingsHtml += `<div class="text-[11px] font-medium text-amber-900 bg-amber-100/80 px-1.5 py-0.5 rounded border border-amber-300 truncate mt-1">${db.staff.name}(${db.type})${lockIcon} <span class="text-[9px] text-amber-700 font-bold">[已抽班]</span></div>`;
+                    bookingsHtml += `<div class="text-[11px] font-medium text-violet-900 bg-violet-100/90 px-1.5 py-0.5 rounded border border-violet-300 truncate mt-1">${db.staff.name}(${db.type})${lockIcon} <span class="text-[9px] text-violet-700 font-bold">[已抽班]</span></div>`;
                 });
 
                 paperShifts.forEach(ps => {
@@ -1718,7 +1735,7 @@
                 cell.innerHTML = `
                     <div class="flex justify-between items-start gap-1">
                         <div class="flex items-center space-x-1.5 flex-wrap">
-                            <span class="text-sm font-bold ${isWeekend ? 'text-red-500' : 'text-slate-800'}">${day}</span>
+                            <span class="text-sm font-bold ${isWeekend ? 'text-red-500' : (isDrawnDone ? 'text-violet-900' : 'text-slate-800')}">${day}</span>
                             ${markBadgeHtml}
                         </div>
                         <div class="flex flex-col items-end space-y-1 shrink-0">
@@ -1729,14 +1746,26 @@
                     <div class="space-y-1 my-1 overflow-y-auto max-h-[68px]">
                         ${bookingsHtml || '<div class="text-[11px] text-slate-400 italic mt-2">點擊設定</div>'}
                     </div>
-                    <div class="text-[10px] text-slate-400 flex justify-between items-center pt-1 border-t border-slate-100">
-                        <span>${isLocked ? '已關閉' : '可預約'}</span>
+                    <div class="text-[10px] ${isDrawnDone ? 'text-violet-700 font-bold' : 'text-slate-400'} flex justify-between items-center pt-1 border-t border-slate-100">
+                        <span>${footerStatusText}</span>
                         <i class="fa-solid fa-chevron-right text-[9px]"></i>
                     </div>
                 `;
                 container.appendChild(cell);
             }
             renderLotteryBanner();
+        }
+
+        // 點擊日期或總表格子時的統一入口：檢核「是否已完成抽班程序」
+        function handleDayBookingAttempt(day, targetStaffId) {
+            if (isDayDrawnCompleted(day)) {
+                if (!isCurrentUserSupervisor()) {
+                    showToast("此天已經完成抽班程序，不可再提供預班!", "warning");
+                    return;
+                }
+                showToast("提示：此天已經完成抽班程序（一般同仁已禁止預約，主管仍可進行班別維護）。", "info");
+            }
+            openBookingModal(day, targetStaffId);
         }
 
         function openBookingModal(day, targetStaffId) {
@@ -1756,7 +1785,7 @@
             if (nameSpan) nameSpan.textContent = `[${targetNameStr}]`;
             if (dateSpan) dateSpan.textContent = dateStr;
 
-            const isSupervisor = isCurrentUserResetAuthorized() || (operatorStaff && operatorStaff.role.includes('組長'));
+            const isSupervisor = isCurrentUserSupervisor();
             const cellKey = `${activeTargetStaffId}_${day}`;
             const isCellLocked = !!lockedCells[cellKey];
 
@@ -1854,14 +1883,17 @@
         function selectLeaveForActiveDate(leaveName) {
             if (!activeSelectedDate) return;
 
-            const operatorStaff = staffList.find(s => s.id === currentUser);
-            const isSupervisor = isCurrentUserResetAuthorized() || (operatorStaff && operatorStaff.role.includes('組長'));
+            const isSupervisor = isCurrentUserSupervisor();
             const targetId = activeTargetStaffId || currentUser;
             const key = `${targetId}_${activeSelectedDate}`;
             const isShift = isPaperShiftCode(leaveName);
 
             if (isShift && !isSupervisor) {
                 showToast("權限不足：僅限主管可維護紙本班別代碼！", "error");
+                return;
+            }
+            if (isDayDrawnCompleted(activeSelectedDate) && !isSupervisor) {
+                showToast("此天已經完成抽班程序，不可再提供預班!", "warning");
                 return;
             }
             if (lockedCells[key] && !isSupervisor) {
@@ -1893,10 +1925,14 @@
         function clearUserBookingForActiveDate() {
             if (!activeSelectedDate) return;
 
-            const operatorStaff = staffList.find(s => s.id === currentUser);
-            const isSupervisor = isCurrentUserResetAuthorized() || (operatorStaff && operatorStaff.role.includes('組長'));
+            const isSupervisor = isCurrentUserSupervisor();
             const targetId = activeTargetStaffId || currentUser;
             const key = `${targetId}_${activeSelectedDate}`;
+
+            if (isDayDrawnCompleted(activeSelectedDate) && !isSupervisor) {
+                showToast("此天已經完成抽班程序，不可再提供預班!", "warning");
+                return;
+            }
 
             if (lockedCells[key] && !isSupervisor) {
                 showToast("🔒 此格預定假期／班別已由主管鎖定，無法清除！如需異動請聯繫主管。", "warning");
@@ -1917,9 +1953,7 @@
 
         function toggleActiveCellLock() {
             if (!activeSelectedDate) return;
-            const operatorStaff = staffList.find(s => s.id === currentUser);
-            const isSupervisor = isCurrentUserResetAuthorized() || (operatorStaff && operatorStaff.role.includes('組長'));
-            if (!isSupervisor) {
+            if (!isCurrentUserSupervisor()) {
                 showToast("權限不足：僅限主管可鎖定或解除鎖定同仁預定假期！", "error");
                 return;
             }
@@ -1956,7 +1990,7 @@
                 showToast(`已解除 ${currentMonth}/${activeSelectedDate} 的鎖班限制，恢復開放預約與抽籤檢核。`, "info");
             } else {
                 lockedDates.push(activeSelectedDate);
-                showToast(`🔒 已鎖定 ${currentMonth}/${activeSelectedDate}（關閉整日預約，並自動排除全員抽班檢核）。`, "success");
+                showToast(`🔒 已鎖定 ${currentMonth}/${activeSelectedDate}（關閉整日預約，並自動排除全員預班規則）。`, "success");
             }
             saveActiveMonthData();
             closeBookingModal();
@@ -2173,7 +2207,6 @@
                         if (hasAnyNoteInPrev) noteRowIdx = dateHeaderRowIdx - 1;
                     }
 
-                    // 偵測是否為「第0欄=班別、第1欄=姓名」雙欄格式
                     const firstDayColIdx = Math.min(...Object.keys(dayColMap).map(Number));
                     const headerRow = rows[dateHeaderRowIdx] || [];
                     const subHeaderRow = rows[dateHeaderRowIdx + 1] || [];
@@ -2199,7 +2232,6 @@
                     const backupDateMarksBeforePreview = deepCopy(dateMarks);
                     const backupStaffListBeforePreview = deepCopy(staffList);
 
-                    // 解析各日註記
                     const parsedDateMarks = deepCopy(dateMarks);
                     let importedNoteCount = 0;
                     if (noteRowIdx !== -1) {
@@ -2221,7 +2253,6 @@
                         });
                     }
 
-                    // 依匯入檔案的完整人員名單（班別、姓名與列順序）重建名單與對應班表
                     const parsedStaffList = [];
                     const parsedReservations = {};
                     const usedStaffIds = new Set();
@@ -2356,7 +2387,6 @@
                     archivedAt: new Date().toISOString(),
                     count: Object.keys(reservations).length
                 }));
-                // 正式建檔時同步記憶為預設開啟月份，確保下次開啟與全組同步直接顯示此最新建檔月份
                 localStorage.setItem('medical_default_ym', JSON.stringify({
                     year: currentYear,
                     month: currentMonth,
@@ -2430,7 +2460,6 @@
                             continue;
                         }
 
-                        // 若該日已被主管鎖定不開放預約，排除所有預班規則（等同沒有預約，不計入登記天數）
                         if (isDayLockedForRules(d)) {
                             leaveDetails.push(`${d}日(${lockMark}${normalizedType}·已鎖班/不計預班)`);
                             continue;
@@ -2568,23 +2597,24 @@
 
             table.innerHTML = '';
 
-            // 註記在日期數字上方，且所有日期數字底部對齊
             let trHead1 = `<tr class="bg-slate-100 text-slate-700 border-b border-slate-200"><th class="p-2 border-r border-slate-200 font-bold sticky left-0 bg-slate-100 z-10 align-middle">人員 / 日期</th>`;
             for (let d = 1; d <= totalDays; d++) {
                 const dow = getDayOfWeek(d);
                 const markText = getDateMarkText(d);
                 const drawnCount = getDateDrawnStaffIds(d).length;
                 const isDayLocked = isDayLockedForRules(d);
+                const isDrawnDone = isDayDrawnCompleted(d);
                 const markPill = markText
                     ? `<div class="text-[9px] font-extrabold text-purple-800 bg-purple-100 border border-purple-200 rounded px-1 mb-0.5 truncate max-w-[54px] mx-auto">${markText}</div>`
                     : '';
                 const lockTag = isDayLocked
                     ? `<div class="text-[9px] font-bold text-slate-600 bg-slate-200 rounded px-1 mb-0.5">已鎖班</div>`
-                    : '';
+                    : (isDrawnDone ? `<div class="text-[9px] font-bold text-violet-800 bg-violet-100 border border-violet-200 rounded px-1 mb-0.5">已抽班</div>` : '');
                 const drawnDot = drawnCount > 0
-                    ? `<span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 ml-0.5 align-middle" title="已設定 ${drawnCount} 位已抽班"></span>`
+                    ? `<span class="inline-block w-1.5 h-1.5 rounded-full bg-violet-600 ml-0.5 align-middle" title="已設定 ${drawnCount} 位已抽班"></span>`
                     : '';
-                trHead1 += `<th onclick="openDateMarkModal(${d}, event)" title="點選開啟 ${currentMonth}/${d} 日期標記維護選單${isDayLocked ? '（已鎖班：該日排除所有預班規則）' : ''}" class="p-1.5 border-r border-slate-200 cursor-pointer hover:bg-indigo-100/80 transition align-bottom ${isDayLocked ? 'bg-slate-200/60' : ''} ${dow===0||dow===6?'text-red-500 font-bold':''}">${markPill}${lockTag}<div>${d}${drawnDot}</div></th>`;
+                const thBg = isDayLocked ? 'bg-slate-200/60' : (isDrawnDone ? 'bg-violet-100/70' : '');
+                trHead1 += `<th onclick="openDateMarkModal(${d}, event)" title="點選開啟 ${currentMonth}/${d} 日期標記維護選單${isDayLocked ? '（已鎖班：該日排除所有預班規則）' : (isDrawnDone ? '（已完成抽班程序：不可再提供預班）' : '')}" class="p-1.5 border-r border-slate-200 cursor-pointer hover:bg-indigo-100/80 transition align-bottom ${thBg} ${dow===0||dow===6?'text-red-500 font-bold':''}">${markPill}${lockTag}<div>${d}${drawnDot}</div></th>`;
             }
             trHead1 += `</tr>`;
 
@@ -2631,14 +2661,13 @@
                                 ? 'text-indigo-900 bg-amber-100/70 font-extrabold border-amber-300'
                                 : 'text-indigo-700 bg-indigo-50/60 font-bold';
                         } else if (isDayLocked) {
-                            // 主管鎖定整日不開放預約：該日紀錄排除所有預班規則（等同沒有預約）
                             displayVal = rawVal;
                             cellStyle = 'text-slate-500 bg-slate-100/90 italic';
                         } else if (isDrawnExempt) {
                             displayVal = rawVal;
                             cellStyle = isCellLocked
-                                ? 'text-amber-950 bg-amber-200/70 font-extrabold'
-                                : 'text-amber-900 bg-amber-100/70 font-bold';
+                                ? 'text-violet-950 bg-violet-200/70 font-extrabold'
+                                : 'text-violet-900 bg-violet-100/70 font-bold';
                         } else {
                             const dayState = evaluateDayLotteryState(d);
                             const drawRes = dayState.needsLottery ? dayState.finalResults[staff.id] : null;
@@ -2658,12 +2687,12 @@
                         }
                     } else if (isDrawnExempt) {
                         displayVal = '已抽班';
-                        cellStyle = 'text-amber-800 bg-amber-50/90 font-bold text-[10px]';
+                        cellStyle = 'text-violet-800 bg-violet-50/90 font-bold text-[10px]';
                     } else if (isCellLocked) {
                         cellStyle = 'text-amber-600 bg-amber-50/60';
                     }
 
-                    const drawnIcon = isDrawnExempt ? `<span class="text-[9px] text-amber-700 font-extrabold ml-0.5" title="已抽班（免抽班規則）">★</span>` : '';
+                    const drawnIcon = isDrawnExempt ? `<span class="text-[9px] text-violet-700 font-extrabold ml-0.5" title="已抽班（免抽班規則）">★</span>` : '';
                     const lockHtml = isCellLocked ? `<i class="fa-solid fa-lock text-[9px] text-amber-600 ml-0.5" title="主管已鎖定此格"></i>` : '';
                     bodyHtml += `<td class="p-1.5 border-r border-slate-200 cursor-pointer hover:bg-blue-50 font-medium whitespace-nowrap ${cellStyle}" onclick="matrixCellClick('${staff.id}', ${d})">${displayVal}${drawnIcon}${lockHtml}</td>`;
                 }
@@ -2674,6 +2703,14 @@
         }
 
         function matrixCellClick(staffId, day) {
+            if (isDayDrawnCompleted(day)) {
+                if (!isCurrentUserSupervisor()) {
+                    showToast("此天已經完成抽班程序，不可再提供預班!", "warning");
+                    return;
+                }
+                showToast("提示：此天已經完成抽班程序（一般同仁已禁止預約，主管仍可進行班別維護）。", "info");
+            }
+
             if (staffId !== currentUser) {
                 const operatorStaff = staffList.find(s => s.id === currentUser);
                 const targetStaff = staffList.find(s => s.id === staffId);
@@ -2767,7 +2804,7 @@
                     return `${b.staff.name}(${b.type}${statusTag})`;
                 });
                 const btnLabel = state.isLotteryCompleted ? `查看抽籤結果 (${day}日)` : `抽籤處理 (${day}日)`;
-                const btnColor = state.isLotteryCompleted ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700';
+                const btnColor = state.isLotteryCompleted ? 'bg-violet-600 hover:bg-violet-700' : 'bg-rose-600 hover:bg-rose-700';
 
                 detailsHtml += `
                     <div class="flex flex-wrap items-center justify-between bg-white/70 px-3 py-2 rounded-xl border border-rose-200 mt-2 gap-2">
@@ -2977,7 +3014,7 @@
             renderCalendar();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
-            showToast(`抽籤完成！共 ${totalWinnersCount} 位 ○ 籤、${losers.length} 位 × 籤，已完整顯示於抽籤名單與行事曆。`, "success");
+            showToast(`抽籤完成！共 ${totalWinnersCount} 位 ○ 籤、${losers.length} 位 × 籤，該日已標示為完成抽班（不可再提供預班）。`, "success");
         }
 
         function resetLotteryForActiveDate() {
@@ -3209,7 +3246,6 @@
             const merged = deepCopy(cloudSnapshot);
             applyOps(merged, keep);
             for (const k in merged) localStorage.setItem(k, JSON.stringify(merged[k]));
-            // 若雲端已移除 medical_default_ym 且無本地待同步修改，同步清除本地設定
             if (!('medical_default_ym' in merged) && !keep.some(op => op.p[0] === 'medical_default_ym')) {
                 localStorage.removeItem('medical_default_ym');
             }
@@ -3217,7 +3253,6 @@
             loadSavedData();
             initUserSelect();
 
-            // 若使用者尚未手動切換月份（例如剛開啟網頁同步雲端完成），自動切換至預設月份或最新已建檔月份
             if (isInitialSync || !userManuallyNavigatedMonth) {
                 const resolved = resolveInitialOrSyncedYearMonth();
                 currentYear = resolved.year;
