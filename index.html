@@ -422,7 +422,7 @@
                     <span class="font-bold text-slate-900">4. 長天數預班：</span>預 4 天請走報備程序；預 5 天（含）以上請走長假申請。
                 </div>
                 <div class="bg-amber-50 p-3 rounded-xl border border-amber-300 text-amber-900">
-                    <span class="font-bold">5. 頻率限制：</span>不能同時預約 2 個或以上的週一、週六或週日（產假、病假、育嬰留停除外）。
+                    <span class="font-bold">5. 頻率限制與鎖定日排除：</span>不能同時預約 2 個或以上的週一、週六或週日（產假、病假、育嬰留停除外）。若某日經主管鎖定不開放預約（已鎖班），該日所有同仁的紀錄皆排除所有預班規則（等同沒有預約），不佔用預班天數與頻率額度。
                 </div>
 
                 <div class="text-[11px] font-bold text-indigo-700 tracking-wide pt-2 border-t border-slate-100">【每日名額上限與線上抽籤規範】</div>
@@ -1011,8 +1011,28 @@
             return isLongLeave(type) || isReportLeave(type) || isMedicalMaternityParentalLeave(type);
         }
 
+        // 判斷某一天是否為主管鎖定不開放預約日（鎖定日所有同仁紀錄皆排除所有預班規則，等同沒有預約）
+        function isDayLockedForRules(day) {
+            return Array.isArray(lockedDates) && lockedDates.includes(Number(day));
+        }
+
+        // 判斷某同仁某日是否有效計入預班規則（排除紙本班別、已抽班、以及主管鎖定整日不開放預約的日期）
+        function isEffectiveReservationForRules(staffId, day) {
+            if (isDayLockedForRules(day)) return false;
+            const dayMarkObj = dateMarks[String(day)] || {};
+            const drawnIds = Array.isArray(dayMarkObj.drawnStaffIds) ? dayMarkObj.drawnStaffIds : [];
+            if (drawnIds.includes(staffId)) return false;
+
+            const key = `${staffId}_${day}`;
+            if (!reservations[key] || !reservations[key].type) return false;
+            const normalizedType = normalizeLeaveCode(reservations[key].type);
+            return !isPaperShiftCode(normalizedType);
+        }
+
         function getDayBookingsList(day) {
             const list = [];
+            if (isDayLockedForRules(day)) return list;
+
             const dayMarkObj = dateMarks[String(day)] || {};
             const drawnIds = Array.isArray(dayMarkObj.drawnStaffIds) ? dayMarkObj.drawnStaffIds : [];
 
@@ -1551,6 +1571,9 @@
 
         function checkFrequencyLimit(staffId, targetDay, targetType) {
             if (!targetType || isPaperShiftCode(targetType)) return true;
+            // 若目標日期已被主管鎖定不開放預約，該日所有規則排除（等同沒有預約）
+            if (isDayLockedForRules(targetDay)) return true;
+
             const targetDow = getDayOfWeek(targetDay);
 
             if (targetDow === 0 || targetDow === 6) {
@@ -1564,6 +1587,9 @@
             if (!isSpecialExempt) {
                 const regularBookings = [];
                 for (let d = 1; d <= totalDays; d++) {
+                    // 鎖定日不計入個人預班天數與規則限制
+                    if (isDayLockedForRules(d)) continue;
+
                     if (d === targetDay) {
                         regularBookings.push({ day: d, type: targetType, dow: targetDow });
                     } else {
@@ -1595,6 +1621,9 @@
             let count = 0;
             for (let d = 1; d <= totalDays; d++) {
                 if (d === targetDay) continue;
+                // 主管鎖定不開放預約的日期，所有同仁紀錄排除所有預班規則（等同沒有預約）
+                if (isDayLockedForRules(d)) continue;
+
                 const key = `${staffId}_${d}`;
                 if (reservations[key] && reservations[key].type) {
                     const normType = normalizeLeaveCode(reservations[key].type);
@@ -1843,7 +1872,8 @@
                 showToast("此日期已被管理員鎖定，無法進行預約！", "warning");
                 return;
             }
-            if (!isShift) {
+            // 主管在已鎖定日期維護紀錄時，該日排除所有預班規則（等同沒有預約）
+            if (!isShift && !isDayLockedForRules(activeSelectedDate)) {
                 const dow = getDayOfWeek(activeSelectedDate);
                 if ((dow === 0 || dow === 6) && (leaveName === 'v' || leaveName.includes('(v)'))) {
                     showToast("【預班規則提醒】\n假日（星期六或星期日）不可預約特休 v，請選擇其他假別！", "warning");
@@ -2400,6 +2430,12 @@
                             continue;
                         }
 
+                        // 若該日已被主管鎖定不開放預約，排除所有預班規則（等同沒有預約，不計入登記天數）
+                        if (isDayLockedForRules(d)) {
+                            leaveDetails.push(`${d}日(${lockMark}${normalizedType}·已鎖班/不計預班)`);
+                            continue;
+                        }
+
                         const dayState = evaluateDayLotteryState(d);
                         const drawRes = dayState.needsLottery ? dayState.finalResults[staff.id] : null;
                         if (drawRes === '×') {
@@ -2538,13 +2574,17 @@
                 const dow = getDayOfWeek(d);
                 const markText = getDateMarkText(d);
                 const drawnCount = getDateDrawnStaffIds(d).length;
+                const isDayLocked = isDayLockedForRules(d);
                 const markPill = markText
                     ? `<div class="text-[9px] font-extrabold text-purple-800 bg-purple-100 border border-purple-200 rounded px-1 mb-0.5 truncate max-w-[54px] mx-auto">${markText}</div>`
+                    : '';
+                const lockTag = isDayLocked
+                    ? `<div class="text-[9px] font-bold text-slate-600 bg-slate-200 rounded px-1 mb-0.5">已鎖班</div>`
                     : '';
                 const drawnDot = drawnCount > 0
                     ? `<span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 ml-0.5 align-middle" title="已設定 ${drawnCount} 位已抽班"></span>`
                     : '';
-                trHead1 += `<th onclick="openDateMarkModal(${d}, event)" title="點選開啟 ${currentMonth}/${d} 日期標記維護選單" class="p-1.5 border-r border-slate-200 cursor-pointer hover:bg-indigo-100/80 transition align-bottom ${dow===0||dow===6?'text-red-500 font-bold':''}">${markPill}<div>${d}${drawnDot}</div></th>`;
+                trHead1 += `<th onclick="openDateMarkModal(${d}, event)" title="點選開啟 ${currentMonth}/${d} 日期標記維護選單${isDayLocked ? '（已鎖班：該日排除所有預班規則）' : ''}" class="p-1.5 border-r border-slate-200 cursor-pointer hover:bg-indigo-100/80 transition align-bottom ${isDayLocked ? 'bg-slate-200/60' : ''} ${dow===0||dow===6?'text-red-500 font-bold':''}">${markPill}${lockTag}<div>${d}${drawnDot}</div></th>`;
             }
             trHead1 += `</tr>`;
 
@@ -2580,6 +2620,7 @@
                     const rawVal = reservations[key] ? normalizeLeaveCode(reservations[key].type) : '-';
                     const isCellLocked = !!lockedCells[key];
                     const isDrawnExempt = getDateDrawnStaffIds(d).includes(staff.id);
+                    const isDayLocked = isDayLockedForRules(d);
                     let displayVal = rawVal;
                     let cellStyle = 'text-slate-400';
 
@@ -2589,6 +2630,10 @@
                             cellStyle = isCellLocked
                                 ? 'text-indigo-900 bg-amber-100/70 font-extrabold border-amber-300'
                                 : 'text-indigo-700 bg-indigo-50/60 font-bold';
+                        } else if (isDayLocked) {
+                            // 主管鎖定整日不開放預約：該日紀錄排除所有預班規則（等同沒有預約）
+                            displayVal = rawVal;
+                            cellStyle = 'text-slate-500 bg-slate-100/90 italic';
                         } else if (isDrawnExempt) {
                             displayVal = rawVal;
                             cellStyle = isCellLocked
