@@ -78,11 +78,32 @@
     <!-- 主內容區 -->
     <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
 
+        <!-- 補預約引導橫幅（當同仁從未中籤追蹤名單點擊「再去預約其他日期」時顯示） -->
+        <div id="rebook-guide-banner" class="hidden bg-gradient-to-r from-amber-50 via-orange-50 to-amber-100 border-2 border-amber-400 p-4 rounded-2xl shadow-md flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs animate-bounce">
+                    <i class="fa-solid fa-calendar-check text-lg"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-amber-600 text-white">補預約挑選模式</span>
+                        <h4 id="rebook-guide-title" class="text-sm font-extrabold text-amber-950">正在為同仁進行未中籤補預約</h4>
+                    </div>
+                    <p id="rebook-guide-desc" class="text-xs text-amber-900 mt-1 font-medium">
+                        請直接點選下方行事曆中「可預約」或「已預約未滿額」的日期完成假別選擇，系統將自動登記為該筆未中籤的補預約日！
+                    </p>
+                </div>
+            </div>
+            <button type="button" onclick="cancelRebookMode()" class="bg-white hover:bg-amber-200/70 text-amber-950 border border-amber-400 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-2xs shrink-0">
+                <i class="fa-solid fa-xmark mr-1"></i> 結束補預約模式
+            </button>
+        </div>
+
         <!-- 超額抽籤警戒與觸發橫幅 -->
         <div id="lottery-banner-container"></div>
 
         <!-- 月份切換與控制列 -->
-        <div class="bg-white/90 backdrop-blur-sm p-4 rounded-2xl shadow-md border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
+        <div id="calendar-section-anchor" class="bg-white/90 backdrop-blur-sm p-4 rounded-2xl shadow-md border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
             <div class="flex flex-wrap items-center gap-3">
                 <div class="flex items-center space-x-2.5">
                     <button onclick="changeMonth(-1)" class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center hover:bg-slate-100 transition shadow-2xs" title="上一個月">
@@ -147,6 +168,35 @@
                 <div id="calendar-days" class="grid grid-cols-7 gap-2">
                     <!-- 由 JS 動態渲染 -->
                 </div>
+            </div>
+        </div>
+
+        <!-- 抽籤未中籤（×）補預約追蹤名單看板（當月有未中籤紀錄時自動顯示） -->
+        <div id="unlucky-tracking-section" class="hidden bg-white/95 backdrop-blur-sm rounded-2xl shadow-md border-2 border-rose-300/90 p-5 space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-3 border-b border-rose-100 pb-3">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-clipboard-list text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="font-extrabold text-sm sm:text-base text-slate-900 tracking-tight">抽籤未中籤（×）補預約追蹤名單</h3>
+                            <span id="unlucky-summary-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
+                                共 0 筆未中籤
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            供主管即時掌握抽籤未中籤同仁是否已完成另外預約其他日期；未中籤同仁可直接點擊「再去預約其他日期」前往行事曆挑日。
+                        </p>
+                    </div>
+                </div>
+                <div id="unlucky-progress-pill" class="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">
+                    補預約進度統計中…
+                </div>
+            </div>
+
+            <div id="unlucky-tracking-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- 由 JS 動態渲染未中籤人員卡片與補預約日期 -->
             </div>
         </div>
 
@@ -314,6 +364,10 @@
                     <span class="mx-1 text-slate-400">➔</span>
                     正在為 <span id="modal-current-username" class="font-bold text-blue-700"></span> 維護 <span id="modal-current-datestr" class="font-bold text-slate-800"></span> 的班別與假別：
                 </div>
+                <div id="modal-rebook-hint-badge" class="hidden text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-1.5 rounded-lg font-bold flex items-center space-x-1.5 mt-1">
+                    <i class="fa-solid fa-calendar-plus text-amber-600"></i>
+                    <span id="modal-rebook-hint-text">目前正為未中籤紀錄挑選補預約日期</span>
+                </div>
                 <div id="modal-cell-locked-badge" class="hidden text-amber-800 bg-amber-100/90 border border-amber-300 px-2.5 py-1 rounded-lg font-bold flex items-center space-x-1.5 mt-1">
                     <i class="fa-solid fa-lock text-amber-600"></i>
                     <span>此格預定假期／班別已由主管鎖定（一般同仁無法修改或清除）</span>
@@ -436,7 +490,7 @@
                     <span class="font-bold text-slate-900">7. 病假／產假／育嬰假名額：</span>當日有病假、產假、育嬰假（含育嬰留停）者，免抽必休者外，1 天維持可以再預 2 人（超過名額才需抽籤）。
                 </div>
                 <div class="bg-violet-50 p-3 rounded-xl border border-violet-300 text-violet-950">
-                    <span class="font-bold">8. 已完成抽班日期鎖定與免抽資格：</span>一般情況可預約名額為 2 人；預約長假期、報備、病假、產假、育嬰假者免抽籤列為必休（○ 籤）。凡已完成抽班程序的日期將以紫羅蘭色標示，其他人不可再預約該日。
+                    <span class="font-bold">8. 已完成抽班日期鎖定與免抽資格：</span>一般情況可預約名額為 2 人；預約長假期、報備、病假、產假、育嬰假者免抽籤列為必休（○ 籤）。凡已完成抽班程序的日期將以紫羅蘭色標示，其他人不可再預約該日；未中籤者可透過「未中籤補預約追蹤名單」改預約其他開放日期。
                 </div>
             </div>
             <div class="flex justify-end pt-2 border-t border-slate-100">
@@ -668,7 +722,7 @@
 
     <!-- 視窗 7：線上抽籤系統 -->
     <div id="lottery-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
                 <div class="flex items-center space-x-2">
                     <i class="fa-solid fa-dice text-rose-600 text-lg"></i>
@@ -701,7 +755,16 @@
                 </button>
             </div>
 
-            <div id="lottery-results-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+            <div id="lottery-results-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+
+            <!-- 抽籤視窗內嵌：未中籤人員立即補預約引導區 -->
+            <div id="lottery-modal-unlucky-box" class="hidden bg-amber-50/90 border border-amber-300 rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-center space-x-1.5 text-amber-950 font-extrabold text-xs">
+                    <i class="fa-solid fa-calendar-plus text-amber-600"></i>
+                    <span>未中籤（×）同仁補預約快捷通道</span>
+                </div>
+                <div id="lottery-modal-unlucky-list" class="space-y-2"></div>
+            </div>
 
             <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
                 <button id="reset-lottery-btn" onclick="resetLotteryForActiveDate()" class="text-xs text-slate-500 hover:text-slate-700 underline">重置抽籤結果</button>
@@ -737,7 +800,7 @@
                 toast.style.opacity = '0';
                 toast.style.transform = 'translateY(-8px)';
                 setTimeout(() => toast.remove(), 300);
-            }, 3800);
+            }, 4000);
         }
 
         function showConfirmDialog(message, onConfirm, options = {}) {
@@ -806,6 +869,11 @@
         let activeLotteryDate = null;
         let activeDateMarkDay = null;
         let draftDrawnStaffIds = [];
+
+        // 未中籤補預約追蹤狀態：{ `${staffId}_${lostDay}`: rebookedDay }
+        let rebookMap = {};
+        // 當前正在執行補預約引導的對象：{ staffId, lostDay } 或 null
+        let activeRebookContext = null;
 
         const SUPERVISOR_RESET_NAMES = ['莉娟', '麗雯', '佩君'];
 
@@ -1019,12 +1087,10 @@
             return isLongLeave(type) || isReportLeave(type) || isMedicalMaternityParentalLeave(type);
         }
 
-        // 判斷某一天是否為主管鎖定不開放預約日（鎖定日所有同仁紀錄皆排除所有預班規則，等同沒有預約）
         function isDayLockedForRules(day) {
             return Array.isArray(lockedDates) && lockedDates.includes(Number(day));
         }
 
-        // 判斷某日是否「已完成抽班程序」（包含已完成線上抽籤，或於日期標記選單設定已抽班同仁）
         function isDayDrawnCompleted(day) {
             if (isDayLockedForRules(day)) return false;
             const drawnIds = getDateDrawnStaffIds(day);
@@ -1161,7 +1227,6 @@
             };
         }
 
-        // 判斷該同仁在某日是否為「抽籤未中籤（× 籤）」— 若未中籤，規則檢核完全視為沒有預約
         function isLoserInDayLottery(staffId, day) {
             if (isDayLockedForRules(day)) return true;
             const key = `${staffId}_${day}`;
@@ -1182,6 +1247,7 @@
             updateSupervisorActionButtons();
             refreshActiveMonthData();
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
             renderLeaveButtons();
@@ -1239,6 +1305,8 @@
             previewBackupStaffList = null;
             previewStats = null;
             showBlankMatrixManually = false;
+            activeRebookContext = null;
+            updateRebookGuideBanner();
 
             const rawReservations = JSON.parse(localStorage.getItem(`medical_reservations_${currentYear}_${currentMonth}`) || "{}");
             Object.keys(rawReservations).forEach(k => {
@@ -1251,6 +1319,7 @@
             lockedCells = JSON.parse(localStorage.getItem(`medical_locked_cells_${currentYear}_${currentMonth}`) || "{}");
             lotteryRecords = JSON.parse(localStorage.getItem(`medical_lottery_${currentYear}_${currentMonth}`) || "{}");
             dateMarks = JSON.parse(localStorage.getItem(`medical_date_marks_${currentYear}_${currentMonth}`) || "{}");
+            rebookMap = JSON.parse(localStorage.getItem(`medical_rebook_map_${currentYear}_${currentMonth}`) || "{}");
 
             const titleEl = document.getElementById('calendar-title-heading');
             if (titleEl) titleEl.textContent = `${currentYear} 年 ${currentMonth} 月份 預班行事曆`;
@@ -1269,7 +1338,228 @@
             localStorage.setItem(`medical_locked_cells_${currentYear}_${currentMonth}`, JSON.stringify(lockedCells));
             localStorage.setItem(`medical_lottery_${currentYear}_${currentMonth}`, JSON.stringify(lotteryRecords));
             localStorage.setItem(`medical_date_marks_${currentYear}_${currentMonth}`, JSON.stringify(dateMarks));
+            localStorage.setItem(`medical_rebook_map_${currentYear}_${currentMonth}`, JSON.stringify(rebookMap));
             scheduleCloudPush();
+        }
+
+        /* =====================================================================
+           抽籤未中籤（×）補預約追蹤看板與一鍵挑日邏輯
+           ===================================================================== */
+        function getStaffValidLeaveDays(staffId, excludeDay = null) {
+            const validList = [];
+            for (let d = 1; d <= totalDays; d++) {
+                if (excludeDay && d === excludeDay) continue;
+                const key = `${staffId}_${d}`;
+                if (!reservations[key] || !reservations[key].type) continue;
+                const normType = normalizeLeaveCode(reservations[key].type);
+                if (isPaperShiftCode(normType)) continue;
+                if (isDayLockedForRules(d)) continue;
+                const dayState = evaluateDayLotteryState(d);
+                const drawRes = dayState.needsLottery ? dayState.finalResults[staffId] : null;
+                if (drawRes === '×') continue;
+                validList.push({
+                    day: d,
+                    type: normType,
+                    drawRes
+                });
+            }
+            return validList;
+        }
+
+        function getUnluckyTrackingEntries() {
+            const entries = [];
+            for (let d = 1; d <= totalDays; d++) {
+                if (isDayLockedForRules(d)) continue;
+                const state = evaluateDayLotteryState(d);
+                if (!state.needsLottery) continue;
+
+                state.bookings.forEach(b => {
+                    if (state.finalResults[b.staff.id] === '×') {
+                        const pairKey = `${b.staff.id}_${d}`;
+                        const validLeaves = getStaffValidLeaveDays(b.staff.id, d);
+
+                        let mappedDay = Number(rebookMap[pairKey]) || null;
+                        let matchedRebook = mappedDay ? validLeaves.find(v => v.day === mappedDay) : null;
+
+                        // 若尚未顯式對應或原對應日已取消，檢查該同仁本月是否有其他有效預班日可自動對應
+                        if (!matchedRebook && validLeaves.length > 0) {
+                            const claimedDays = new Set(
+                                Object.entries(rebookMap)
+                                    .filter(([k]) => k.startsWith(`${b.staff.id}_`) && k !== pairKey)
+                                    .map(([, val]) => Number(val))
+                            );
+                            const fallback = validLeaves.find(v => !claimedDays.has(v.day)) || validLeaves[validLeaves.length - 1];
+                            if (fallback) {
+                                matchedRebook = fallback;
+                            }
+                        }
+
+                        entries.push({
+                            pairKey,
+                            staff: b.staff,
+                            lostDay: d,
+                            lostType: b.type,
+                            rebookedDay: matchedRebook ? matchedRebook.day : null,
+                            rebookedType: matchedRebook ? matchedRebook.type : null,
+                            allValidLeaves: validLeaves
+                        });
+                    }
+                });
+            }
+            return entries;
+        }
+
+        function renderUnluckyTrackingBoard() {
+            const section = document.getElementById('unlucky-tracking-section');
+            const listEl = document.getElementById('unlucky-tracking-list');
+            const badgeEl = document.getElementById('unlucky-summary-badge');
+            const progressEl = document.getElementById('unlucky-progress-pill');
+            if (!section || !listEl) return;
+
+            const entries = getUnluckyTrackingEntries();
+            if (entries.length === 0) {
+                section.classList.add('hidden');
+                listEl.innerHTML = '';
+                return;
+            }
+
+            section.classList.remove('hidden');
+            const completedCount = entries.filter(e => e.rebookedDay !== null).length;
+            const pendingCount = entries.length - completedCount;
+
+            if (badgeEl) {
+                badgeEl.textContent = `共 ${entries.length} 筆未中籤（已補預約 ${completedCount} 筆 / 待補預約 ${pendingCount} 筆）`;
+            }
+            if (progressEl) {
+                if (pendingCount === 0) {
+                    progressEl.className = 'text-xs font-extrabold px-3.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300';
+                    progressEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> 全員皆已完成另外預約日！`;
+                } else {
+                    progressEl.className = 'text-xs font-extrabold px-3.5 py-1.5 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 animate-pulse';
+                    progressEl.innerHTML = `<i class="fa-solid fa-clock mr-1"></i> 尚有 ${pendingCount} 筆待補預約其他日期`;
+                }
+            }
+
+            listEl.innerHTML = '';
+            entries.forEach(entry => {
+                const isDone = entry.rebookedDay !== null;
+                const card = document.createElement('div');
+                card.className = `rounded-2xl border-2 p-4 flex flex-col justify-between space-y-3 transition shadow-2xs ${
+                    isDone
+                        ? 'bg-emerald-50/75 border-emerald-300'
+                        : 'bg-rose-50/80 border-rose-300'
+                }`;
+
+                const statusBadge = isDone
+                    ? `<span class="text-xs font-extrabold px-2.5 py-1 rounded-xl bg-emerald-600 text-white shadow-2xs"><i class="fa-solid fa-check mr-1"></i>已完成補預約</span>`
+                    : `<span class="text-xs font-extrabold px-2.5 py-1 rounded-xl bg-rose-600 text-white shadow-2xs animate-pulse"><i class="fa-solid fa-exclamation mr-1"></i>尚待補預約</span>`;
+
+                const rebookedInfoHtml = isDone
+                    ? `<div class="bg-white/95 border border-emerald-300 rounded-xl p-2.5 text-xs space-y-1">
+                           <div class="font-extrabold text-emerald-800 flex items-center">
+                               <i class="fa-solid fa-calendar-check text-emerald-600 mr-1.5"></i>
+                               <span>補預約完成日期：${currentMonth} 月 ${entry.rebookedDay} 日 (${entry.rebookedType})</span>
+                           </div>
+                           <div class="text-[11px] text-slate-500">
+                               本月目前有效預約日：${entry.allValidLeaves.map(v => `${currentMonth}/${v.day}(${v.type})`).join('、')}
+                           </div>
+                       </div>`
+                    : `<div class="bg-white/90 border border-rose-200 rounded-xl p-2.5 text-xs space-y-1">
+                           <div class="font-bold text-rose-700 flex items-center">
+                               <i class="fa-solid fa-calendar-xmark text-rose-500 mr-1.5"></i>
+                               <span>補預約日期：尚未預約其他日期</span>
+                           </div>
+                           <div class="text-[11px] text-slate-500">
+                               本月目前有效預約日：${entry.allValidLeaves.length > 0 ? entry.allValidLeaves.map(v => `${currentMonth}/${v.day}(${v.type})`).join('、') : '無'}
+                           </div>
+                       </div>`;
+
+                const btnLabel = isDone ? '改選／補約其他日期' : '再去預約其他日期';
+                const btnClass = isDone
+                    ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                    : 'bg-blue-600 hover:bg-blue-700 text-white';
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <div class="flex items-center space-x-1.5">
+                                <span class="font-extrabold text-sm text-slate-900">${entry.staff.name}</span>
+                                <span class="text-xs text-slate-500">(${entry.staff.role})</span>
+                            </div>
+                            <div class="mt-1 inline-flex items-center text-xs font-bold text-rose-800 bg-rose-100/90 border border-rose-200 px-2 py-0.5 rounded-lg">
+                                原未中籤：${currentMonth}月${entry.lostDay}日 [${entry.lostType}] ×
+                            </div>
+                        </div>
+                        ${statusBadge}
+                    </div>
+                    ${rebookedInfoHtml}
+                    <div class="pt-1 flex justify-end">
+                        <button type="button" onclick="startRebookForStaff('${entry.staff.id}', ${entry.lostDay})" class="w-full ${btnClass} py-2.5 px-3.5 rounded-xl text-xs font-extrabold transition shadow-xs flex items-center justify-center space-x-1.5">
+                            <i class="fa-solid fa-calendar-plus"></i>
+                            <span>${btnLabel}</span>
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        function startRebookForStaff(staffId, lostDay) {
+            const staff = staffList.find(s => s.id === staffId);
+            if (!staff) return;
+
+            // 若在抽籤視窗內點擊，先關閉抽籤視窗
+            const lotModal = document.getElementById('lottery-modal');
+            if (lotModal && !lotModal.classList.contains('hidden')) {
+                closeLotteryModal();
+            }
+
+            // 自動將當前操作身分切換為該未中籤同仁，讓同仁直接點選行事曆日期
+            currentUser = staffId;
+            const userSelect = document.getElementById('user-select');
+            if (userSelect) userSelect.value = staffId;
+            updateSupervisorActionButtons();
+
+            activeRebookContext = { staffId, lostDay };
+            updateRebookGuideBanner();
+
+            renderCalendar();
+            renderStaffSummaryDashboard();
+            renderScheduleMatrix();
+
+            const calAnchor = document.getElementById('rebook-guide-banner') || document.getElementById('calendar-section-anchor');
+            if (calAnchor) {
+                calAnchor.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            showToast(`已切換操作身分為【${staff.name}】，請直接點選行事曆上開放預約的日期完成補預約！`, 'info');
+        }
+
+        function cancelRebookMode() {
+            activeRebookContext = null;
+            updateRebookGuideBanner();
+        }
+
+        function updateRebookGuideBanner() {
+            const banner = document.getElementById('rebook-guide-banner');
+            const titleEl = document.getElementById('rebook-guide-title');
+            const descEl = document.getElementById('rebook-guide-desc');
+            if (!banner) return;
+
+            if (!activeRebookContext) {
+                banner.classList.add('hidden');
+                return;
+            }
+
+            const staff = staffList.find(s => s.id === activeRebookContext.staffId);
+            const staffLabel = staff ? `${staff.name} (${staff.role})` : activeRebookContext.staffId;
+
+            if (titleEl) {
+                titleEl.textContent = `正在為「${staffLabel}」補預約其他日期（原 ${currentMonth}月${activeRebookContext.lostDay}日 未中籤）`;
+            }
+            if (descEl) {
+                descEl.textContent = `請直接點選下方行事曆中「可預約」或「已預約未滿額」的日期並選擇假別，挑選完成後將自動記錄並回報於追蹤名單！`;
+            }
+            banner.classList.remove('hidden');
         }
 
         function getDateMarkText(day) {
@@ -1352,6 +1642,7 @@
             const savedDay = activeDateMarkDay;
             closeDateMarkModal();
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
             showToast(`已儲存 ${currentMonth}/${savedDay} 日期標記與已抽班設定（共 ${cleanDrawnIds.length} 人）並同步！`, 'success');
@@ -1364,6 +1655,7 @@
             else if (currentMonth < 1) { currentMonth = 12; currentYear--; }
             refreshActiveMonthData();
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
         }
@@ -1376,6 +1668,7 @@
             if (mSel) currentMonth = parseInt(mSel.value, 10) || currentMonth;
             refreshActiveMonthData();
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
         }
@@ -1477,6 +1770,7 @@
             saveActiveMonthData();
             updateDateMarkSupervisorLockUI();
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
         }
@@ -1500,6 +1794,7 @@
             saveActiveMonthData();
             updateDateMarkSupervisorLockUI();
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
         }
@@ -1568,8 +1863,13 @@
             const select = document.getElementById('user-select');
             if (!select) return;
             currentUser = select.value;
+            if (activeRebookContext && activeRebookContext.staffId !== currentUser) {
+                activeRebookContext = null;
+                updateRebookGuideBanner();
+            }
             updateSupervisorActionButtons();
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
         }
@@ -1580,7 +1880,6 @@
 
         function checkFrequencyLimit(staffId, targetDay, targetType) {
             if (!targetType || isPaperShiftCode(targetType)) return true;
-            // 若目標日期已被主管鎖定不開放預約，該日所有規則排除（等同沒有預約）
             if (isDayLockedForRules(targetDay)) return true;
 
             const targetDow = getDayOfWeek(targetDay);
@@ -1596,7 +1895,6 @@
             if (!isSpecialExempt) {
                 const regularBookings = [];
                 for (let d = 1; d <= totalDays; d++) {
-                    // 鎖定日與抽籤未中籤（× 籤）皆等同沒有預約，不計入個人預班天數與規則限制
                     if (isDayLockedForRules(d)) continue;
                     if (d !== targetDay && isLoserInDayLottery(staffId, d)) continue;
 
@@ -1625,15 +1923,12 @@
 
             if (targetDow !== 1 && targetDow !== 6 && targetDow !== 0) return true;
 
-            // 產假、病假、育嬰留停（含育嬰假）不受週一、週六、週日重複次數限制
             if (isMedicalMaternityParentalLeave(targetType)) return true;
 
             let count = 0;
             for (let d = 1; d <= totalDays; d++) {
                 if (d === targetDay) continue;
-                // 主管鎖定不開放預約的日期，所有同仁紀錄排除所有預班規則（等同沒有預約）
                 if (isDayLockedForRules(d)) continue;
-                // 若該日抽籤結果為未中籤（× 籤），等同沒有預約，不計入週一/週六/週日次數
                 if (isLoserInDayLottery(staffId, d)) continue;
 
                 const key = `${staffId}_${d}`;
@@ -1702,6 +1997,11 @@
                     badgeHtml = `<span class="block w-full text-center text-[10px] font-bold text-cyan-800 bg-cyan-100 border border-cyan-200/80 px-1.5 py-0.5 rounded-md leading-tight whitespace-normal shadow-2xs">已預約 ${count} 人，可再預約 ${remainingQuota} 人</span>`;
                 }
 
+                // 若處於補預約挑選模式，將可預約的日期加上醒目外框提示
+                if (activeRebookContext && !isLocked && !isDrawnDone && count < quota) {
+                    bgClass += " ring-2 ring-amber-400/80";
+                }
+
                 const cell = document.createElement('div');
                 cell.className = `${bgClass} rounded-2xl p-2.5 border border-slate-200 shadow-xs flex flex-col justify-between min-h-[140px] min-w-0 overflow-hidden transition cursor-pointer relative group`;
                 cell.onclick = () => handleDayBookingAttempt(day, currentUser);
@@ -1761,7 +2061,6 @@
             renderLotteryBanner();
         }
 
-        // 點擊日期或總表格子時的統一入口：檢核「是否已完成抽班程序」
         function handleDayBookingAttempt(day, targetStaffId) {
             if (isDayDrawnCompleted(day)) {
                 if (!isCurrentUserSupervisor()) {
@@ -1789,6 +2088,17 @@
             if (opSpan) opSpan.textContent = operatorNameStr;
             if (nameSpan) nameSpan.textContent = `[${targetNameStr}]`;
             if (dateSpan) dateSpan.textContent = dateStr;
+
+            // 補預約提示標籤
+            const rebookBadge = document.getElementById('modal-rebook-hint-badge');
+            const rebookText = document.getElementById('modal-rebook-hint-text');
+            if (rebookBadge) {
+                const isRebookingThisStaff = activeRebookContext && activeRebookContext.staffId === activeTargetStaffId && activeRebookContext.lostDay !== day;
+                rebookBadge.classList.toggle('hidden', !isRebookingThisStaff);
+                if (isRebookingThisStaff && rebookText) {
+                    rebookText.textContent = `補預約模式：挑選假別後，系統將把 ${currentMonth}月${day}日 登記為「原 ${currentMonth}月${activeRebookContext.lostDay}日 未中籤」的補預約日！`;
+                }
+            }
 
             const isSupervisor = isCurrentUserSupervisor();
             const cellKey = `${activeTargetStaffId}_${day}`;
@@ -1890,14 +2200,15 @@
 
             const isSupervisor = isCurrentUserSupervisor();
             const targetId = activeTargetStaffId || currentUser;
-            const key = `${targetId}_${activeSelectedDate}`;
+            const chosenDay = activeSelectedDate;
+            const key = `${targetId}_${chosenDay}`;
             const isShift = isPaperShiftCode(leaveName);
 
             if (isShift && !isSupervisor) {
                 showToast("權限不足：僅限主管可維護紙本班別代碼！", "error");
                 return;
             }
-            if (isDayDrawnCompleted(activeSelectedDate) && !isSupervisor) {
+            if (isDayDrawnCompleted(chosenDay) && !isSupervisor) {
                 showToast("此天已經完成抽班程序，不可再提供預班!", "warning");
                 return;
             }
@@ -1905,26 +2216,69 @@
                 showToast("🔒 此格預定假期／班別已由主管鎖定，無法自行修改！如需異動請聯繫主管。", "warning");
                 return;
             }
-            if (lockedDates.includes(activeSelectedDate) && !isSupervisor) {
+            if (lockedDates.includes(chosenDay) && !isSupervisor) {
                 showToast("此日期已被管理員鎖定，無法進行預約！", "warning");
                 return;
             }
-            // 主管在已鎖定日期維護紀錄時，該日排除所有預班規則（等同沒有預約）
-            if (!isShift && !isDayLockedForRules(activeSelectedDate)) {
-                const dow = getDayOfWeek(activeSelectedDate);
+            if (!isShift && !isDayLockedForRules(chosenDay)) {
+                const dow = getDayOfWeek(chosenDay);
                 if ((dow === 0 || dow === 6) && (leaveName === 'v' || leaveName.includes('(v)'))) {
                     showToast("【預班規則提醒】\n假日（星期六或星期日）不可預約特休 v，請選擇其他假別！", "warning");
                     return;
                 }
-                if (!checkFrequencyLimit(targetId, activeSelectedDate, leaveName)) return;
+                if (!checkFrequencyLimit(targetId, chosenDay, leaveName)) return;
             }
 
-            reservations[key] = { type: normalizeLeaveCode(leaveName), timestamp: new Date().toISOString() };
+            const normalizedCode = normalizeLeaveCode(leaveName);
+            reservations[key] = { type: normalizedCode, timestamp: new Date().toISOString() };
+
+            // 檢查是否為未中籤補預約完成
+            let completedRebookInfo = null;
+            if (!isShift) {
+                if (activeRebookContext && activeRebookContext.staffId === targetId && activeRebookContext.lostDay !== chosenDay) {
+                    const pairKey = `${targetId}_${activeRebookContext.lostDay}`;
+                    rebookMap[pairKey] = chosenDay;
+                    completedRebookInfo = {
+                        lostDay: activeRebookContext.lostDay,
+                        chosenDay,
+                        leaveCode: normalizedCode
+                    };
+                    activeRebookContext = null;
+                    updateRebookGuideBanner();
+                } else {
+                    // 若未透過引導按鈕，但該同仁有尚未對應的未中籤紀錄，亦自動綁定
+                    const pendingEntries = getUnluckyTrackingEntries().filter(
+                        e => e.staff.id === targetId && e.lostDay !== chosenDay && e.rebookedDay === null
+                    );
+                    if (pendingEntries.length > 0) {
+                        rebookMap[pendingEntries[0].pairKey] = chosenDay;
+                        completedRebookInfo = {
+                            lostDay: pendingEntries[0].lostDay,
+                            chosenDay,
+                            leaveCode: normalizedCode
+                        };
+                    }
+                }
+            }
+
             saveActiveMonthData();
             closeBookingModal();
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
+
+            if (completedRebookInfo) {
+                const staff = staffList.find(s => s.id === targetId);
+                const staffName = staff ? staff.name : targetId;
+                showToast(`✅ 已完成補預約！「${staffName}」原 ${currentMonth}月${completedRebookInfo.lostDay}日 未中籤，已改預約「${currentMonth} 月 ${completedRebookInfo.chosenDay} 日 (${completedRebookInfo.leaveCode})」並更新追蹤名單！`, 'success');
+                const trackEl = document.getElementById('unlucky-tracking-section');
+                if (trackEl && !trackEl.classList.contains('hidden')) {
+                    setTimeout(() => {
+                        trackEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 350);
+                }
+            }
         }
 
         function clearUserBookingForActiveDate() {
@@ -1932,9 +2286,10 @@
 
             const isSupervisor = isCurrentUserSupervisor();
             const targetId = activeTargetStaffId || currentUser;
-            const key = `${targetId}_${activeSelectedDate}`;
+            const clearedDay = activeSelectedDate;
+            const key = `${targetId}_${clearedDay}`;
 
-            if (isDayDrawnCompleted(activeSelectedDate) && !isSupervisor) {
+            if (isDayDrawnCompleted(clearedDay) && !isSupervisor) {
                 showToast("此天已經完成抽班程序，不可再提供預班!", "warning");
                 return;
             }
@@ -1946,12 +2301,21 @@
 
             delete reservations[key];
             if (lockedCells[key]) delete lockedCells[key];
-            const lotKey = `${currentYear}_${currentMonth}_${activeSelectedDate}`;
+            const lotKey = `${currentYear}_${currentMonth}_${clearedDay}`;
             if (lotteryRecords[lotKey]) delete lotteryRecords[lotKey][targetId];
+
+            // 若清除的是某筆未中籤的補預約日，同步移除對應
+            Object.keys(rebookMap).forEach(pk => {
+                if (pk.startsWith(`${targetId}_`) && Number(rebookMap[pk]) === clearedDay) {
+                    delete rebookMap[pk];
+                }
+            });
+            delete rebookMap[`${targetId}_${clearedDay}`];
 
             saveActiveMonthData();
             closeBookingModal();
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
         }
@@ -1973,6 +2337,7 @@
                 saveActiveMonthData();
                 openBookingModal(activeSelectedDate, targetId);
                 renderCalendar();
+                renderUnluckyTrackingBoard();
                 renderStaffSummaryDashboard();
                 renderScheduleMatrix();
                 showToast(`已解除 ${targetName} ${currentMonth}/${activeSelectedDate} 的鎖定狀態。`, "info");
@@ -1981,6 +2346,7 @@
                 saveActiveMonthData();
                 openBookingModal(activeSelectedDate, targetId);
                 renderCalendar();
+                renderUnluckyTrackingBoard();
                 renderStaffSummaryDashboard();
                 renderScheduleMatrix();
                 showToast(`🔒 已鎖定 ${targetName} ${currentMonth}/${activeSelectedDate} 的預定假期／班別（一般同仁無法修改或刪除）。`, "success");
@@ -2000,6 +2366,7 @@
             saveActiveMonthData();
             closeBookingModal();
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
         }
@@ -2010,7 +2377,7 @@
                 return;
             }
             showConfirmDialog(
-                `確定要重置 ${currentYear} 年 ${currentMonth} 月份的所有預約、鎖班、格子鎖定、已抽班選定與抽籤結果嗎？`,
+                `確定要重置 ${currentYear} 年 ${currentMonth} 月份的所有預約、鎖班、格子鎖定、已抽班選定、抽籤結果與補預約追蹤紀錄嗎？`,
                 () => {
                     isPreviewMode = false;
                     previewBackupReservations = null;
@@ -2018,14 +2385,18 @@
                     previewBackupStaffList = null;
                     previewStats = null;
                     showBlankMatrixManually = false;
+                    activeRebookContext = null;
+                    updateRebookGuideBanner();
                     reservations = {};
                     lockedDates = [];
                     lockedCells = {};
                     lotteryRecords = {};
                     dateMarks = {};
+                    rebookMap = {};
                     localStorage.removeItem(`medical_archived_${currentYear}_${currentMonth}`);
                     saveActiveMonthData();
                     renderCalendar();
+                    renderUnluckyTrackingBoard();
                     renderStaffSummaryDashboard();
                     renderScheduleMatrix();
                     showToast("已成功重置本月預班與已抽班資料！", "success");
@@ -2342,6 +2713,7 @@
                     closeExcelScheduleModal();
                     initUserSelect();
                     renderCalendar();
+                    renderUnluckyTrackingBoard();
                     renderStaffSummaryDashboard();
                     renderScheduleMatrix();
 
@@ -2370,6 +2742,7 @@
                 previewStats = null;
                 initUserSelect();
                 renderCalendar();
+                renderUnluckyTrackingBoard();
                 renderStaffSummaryDashboard();
                 renderScheduleMatrix();
                 showToast("已放棄預覽並還原先前人員名單、班表與註記。", "info");
@@ -2401,6 +2774,7 @@
                 updateDefaultMonthControlUI();
                 initUserSelect();
                 renderCalendar();
+                renderUnluckyTrackingBoard();
                 renderStaffSummaryDashboard();
                 renderScheduleMatrix();
                 showToast(`✅ ${currentYear} 年 ${currentMonth} 月正確班表已正式建檔、設為預設開啟月份並同步雲端！`, "success");
@@ -2413,7 +2787,7 @@
                 return;
             }
             showConfirmDialog(
-                `確定要「清空整份班表」嗎？\n此操作將清除 ${currentYear} 年 ${currentMonth} 月份所有同仁的預班、班別代號、格子鎖定、已抽班選定與抽籤資料，使班表與行事曆恢復為完全空白狀態。`,
+                `確定要「清空整份班表」嗎？\n此操作將清除 ${currentYear} 年 ${currentMonth} 月份所有同仁的預班、班別代號、格子鎖定、已抽班選定、抽籤資料與補預約追蹤紀錄，使班表與行事曆恢復為完全空白狀態。`,
                 () => {
                     isPreviewMode = false;
                     previewBackupReservations = null;
@@ -2421,14 +2795,18 @@
                     previewBackupStaffList = null;
                     previewStats = null;
                     showBlankMatrixManually = false;
+                    activeRebookContext = null;
+                    updateRebookGuideBanner();
                     reservations = {};
                     lockedDates = [];
                     lockedCells = {};
                     lotteryRecords = {};
                     dateMarks = {};
+                    rebookMap = {};
                     localStorage.removeItem(`medical_archived_${currentYear}_${currentMonth}`);
                     saveActiveMonthData();
                     renderCalendar();
+                    renderUnluckyTrackingBoard();
                     renderStaffSummaryDashboard();
                     renderScheduleMatrix();
                     showToast(`已清空 ${currentYear} 年 ${currentMonth} 月整份排班表與行事曆！`, "warning");
@@ -2886,14 +3264,19 @@
 
         function renderLotteryResultsList() {
             const listEl = document.getElementById('lottery-results-list');
+            const unluckyBox = document.getElementById('lottery-modal-unlucky-box');
+            const unluckyListEl = document.getElementById('lottery-modal-unlucky-list');
             if (!listEl || !activeLotteryDate) return;
             listEl.innerHTML = '';
 
             const state = evaluateDayLotteryState(activeLotteryDate);
             if (state.bookings.length === 0) {
                 listEl.innerHTML = `<div class="text-xs text-slate-400 italic text-center py-3">當日尚無預約紀錄。</div>`;
+                if (unluckyBox) unluckyBox.classList.add('hidden');
                 return;
             }
+
+            const dayUnluckyEntries = getUnluckyTrackingEntries().filter(e => e.lostDay === activeLotteryDate);
 
             state.bookings.forEach(b => {
                 const res = state.finalResults[b.staff.id];
@@ -2926,6 +3309,33 @@
                 `;
                 listEl.appendChild(row);
             });
+
+            if (unluckyBox && unluckyListEl) {
+                if (dayUnluckyEntries.length === 0) {
+                    unluckyBox.classList.add('hidden');
+                    unluckyListEl.innerHTML = '';
+                } else {
+                    unluckyBox.classList.remove('hidden');
+                    unluckyListEl.innerHTML = '';
+                    dayUnluckyEntries.forEach(entry => {
+                        const itemDiv = document.createElement('div');
+                        itemDiv.className = 'bg-white border border-amber-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
+                        const statusText = entry.rebookedDay
+                            ? `<span class="text-emerald-700 font-extrabold">已補預約：${currentMonth}月${entry.rebookedDay}日 (${entry.rebookedType})</span>`
+                            : `<span class="text-rose-600 font-bold">尚未補預約其他日期</span>`;
+                        itemDiv.innerHTML = `
+                            <div>
+                                <div class="font-bold text-slate-900">${entry.staff.name} (${entry.staff.role})</div>
+                                <div class="text-[11px] mt-0.5">${statusText}</div>
+                            </div>
+                            <button type="button" onclick="startRebookForStaff('${entry.staff.id}', ${entry.lostDay})" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-2xs flex items-center shrink-0">
+                                <i class="fa-solid fa-calendar-plus mr-1"></i> 再去預約其他日期
+                            </button>
+                        `;
+                        unluckyListEl.appendChild(itemDiv);
+                    });
+                }
+            }
         }
 
         function performPersonalDraw() {
@@ -2983,6 +3393,7 @@
             saveActiveMonthData();
             openLotteryModal(activeLotteryDate);
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
         }
@@ -3017,9 +3428,10 @@
             saveActiveMonthData();
             openLotteryModal(activeLotteryDate);
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
-            showToast(`抽籤完成！共 ${totalWinnersCount} 位 ○ 籤、${losers.length} 位 × 籤，該日已標示為完成抽班（不可再提供預班）。`, "success");
+            showToast(`抽籤完成！共 ${totalWinnersCount} 位 ○ 籤、${losers.length} 位 × 籤，未中籤同仁已列入下方補預約追蹤名單。`, "success");
         }
 
         function resetLotteryForActiveDate() {
@@ -3030,9 +3442,13 @@
             if (!activeLotteryDate) return;
             const lotKey = `${currentYear}_${currentMonth}_${activeLotteryDate}`;
             delete lotteryRecords[lotKey];
+            Object.keys(rebookMap).forEach(pk => {
+                if (pk.endsWith(`_${activeLotteryDate}`)) delete rebookMap[pk];
+            });
             saveActiveMonthData();
             openLotteryModal(activeLotteryDate);
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
             showToast("已重置此日期的抽籤結果。", "info");
@@ -3109,6 +3525,7 @@
             saveAppData();
             initUserSelect();
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
             showToast("已成功重置回預設名單！", "success");
@@ -3145,6 +3562,7 @@
                             saveAppData();
                             initUserSelect();
                             renderCalendar();
+                            renderUnluckyTrackingBoard();
                             renderStaffSummaryDashboard();
                             renderScheduleMatrix();
                             closeImportModal();
@@ -3179,6 +3597,7 @@
                     saveAppData();
                     initUserSelect();
                     renderCalendar();
+                    renderUnluckyTrackingBoard();
                     renderStaffSummaryDashboard();
                     renderScheduleMatrix();
                     closeImportModal();
@@ -3266,6 +3685,7 @@
 
             refreshActiveMonthData();
             renderCalendar();
+            renderUnluckyTrackingBoard();
             renderStaffSummaryDashboard();
             renderScheduleMatrix();
             renderLeaveButtons();
