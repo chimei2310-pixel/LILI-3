@@ -404,7 +404,7 @@
                     <span class="font-bold text-slate-900">4. 長天數預班：</span>預 4 天請走報備程序；預 5 天（含）以上請走長假申請。
                 </div>
                 <div class="bg-amber-50 p-3 rounded-xl border border-amber-300 text-amber-900">
-                    <span class="font-bold">5. 頻率限制：</span>不能同時預約 2 個或以上的週一、週六或週日。
+                    <span class="font-bold">5. 頻率限制：</span>不能同時預約 2 個或以上的週一、週六或週日（產假、病假、育嬰留停除外）。
                 </div>
 
                 <div class="text-[11px] font-bold text-indigo-700 tracking-wide pt-2 border-t border-slate-100">【每日名額上限與線上抽籤規範】</div>
@@ -1444,6 +1444,9 @@
 
             if (targetDow !== 1 && targetDow !== 6 && targetDow !== 0) return true;
 
+            // 產假、病假、育嬰留停（含育嬰假）不受週一、週六、週日重複次數限制
+            if (isMedicalMaternityParentalLeave(targetType)) return true;
+
             let count = 0;
             for (let d = 1; d <= totalDays; d++) {
                 if (d === targetDay) continue;
@@ -1451,12 +1454,13 @@
                 if (reservations[key] && reservations[key].type) {
                     const normType = normalizeLeaveCode(reservations[key].type);
                     if (isPaperShiftCode(normType)) continue;
+                    if (isMedicalMaternityParentalLeave(normType)) continue;
                     if (getDayOfWeek(d) === targetDow) count++;
                 }
             }
 
             if (count >= 1) {
-                showToast("不能同時預約 2 個或以上的週一、週六或週日。", "warning");
+                showToast("不能同時預約 2 個或以上的週一、週六或週日（產假、病假、育嬰留停除外）。", "warning");
                 return false;
             }
             return true;
@@ -2058,12 +2062,10 @@
 
                         if (!cleanName || ['星期', '日期', '班別', '註記', '人員 / 日期'].includes(cleanName)) continue;
 
-                        // 若既有名單有同名同仁則沿用其 ID（保留當前操作身分與歷史關聯），否則建立新同仁 ID
                         let existingStaff = backupStaffListBeforePreview.find(s => s.name === cleanName && !usedStaffIds.has(s.id));
                         let staffId = existingStaff ? existingStaff.id : `staff_imp_${parsedStaffList.length + 1}_${tsSuffix}`;
                         usedStaffIds.add(staffId);
 
-                        // 優先採用匯入檔案的班別/職稱；若為單欄且儲存格含括號職稱則解析出來
                         let finalRole = rawRoleCell;
                         if (!finalRole) {
                             const roleMatch = String(rawNameCell || '').match(/[\(（](.*?)[\)）]/);
@@ -2187,28 +2189,6 @@
             });
         }
 
-        function confirmSaveOfficialSchedule() {
-            const msg = isPreviewMode
-                ? `確定將 ${currentYear} 年 ${currentMonth} 月的預覽班表與註記「正式建檔」並同步至雲端嗎？（將覆蓋該月份原有預班紀錄）`
-                : `確定要儲存 ${currentYear} 年 ${currentMonth} 月份的「正確班表」並同步至雲端嗎？`;
-
-            showConfirmDialog(msg, () => {
-                isPreviewMode = false;
-                previewBackupReservations = null;
-                previewBackupDateMarks = null;
-                previewStats = null;
-                localStorage.setItem(`medical_archived_${currentYear}_${currentMonth}`, JSON.stringify({
-                    archivedAt: new Date().toISOString(),
-                    count: Object.keys(reservations).length
-                }));
-                saveActiveMonthData();
-                renderCalendar();
-                renderStaffSummaryDashboard();
-                renderScheduleMatrix();
-                showToast(`✅ ${currentYear} 年 ${currentMonth} 月正確班表與註記已正式儲存建檔並同步雲端！`, "success");
-            });
-        }
-
         function clearWholeScheduleTable() {
             if (!isCurrentUserResetAuthorized()) {
                 showToast("權限不足：僅限主管（莉娟、麗雯、佩君）可執行清空整份班表！", "error");
@@ -2220,6 +2200,7 @@
                     isPreviewMode = false;
                     previewBackupReservations = null;
                     previewBackupDateMarks = null;
+                    previewBackupStaffList = null;
                     previewStats = null;
                     showBlankMatrixManually = false;
                     reservations = {};
