@@ -81,17 +81,30 @@
 
         <!-- 月份切換與控制列 -->
         <div class="bg-white/90 backdrop-blur-sm p-4 rounded-2xl shadow-md border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
-            <div class="flex items-center space-x-3">
-                <button onclick="changeMonth(-1)" class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center hover:bg-slate-100 transition shadow-2xs">
-                    <i class="fa-solid fa-chevron-left text-slate-600 text-xs"></i>
-                </button>
-                <h2 id="calendar-title-heading" class="text-base font-bold text-slate-900 tracking-tight">2026 年 12 月份 預班行事曆</h2>
-                <button onclick="changeMonth(1)" class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center hover:bg-slate-100 transition shadow-2xs">
-                    <i class="fa-solid fa-chevron-right text-slate-600 text-xs"></i>
-                </button>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center space-x-2.5">
+                    <button onclick="changeMonth(-1)" class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center hover:bg-slate-100 transition shadow-2xs" title="上一個月">
+                        <i class="fa-solid fa-chevron-left text-slate-600 text-xs"></i>
+                    </button>
+                    <h2 id="calendar-title-heading" class="text-base font-bold text-slate-900 tracking-tight">2026 年 12 月份 預班行事曆</h2>
+                    <button onclick="changeMonth(1)" class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center hover:bg-slate-100 transition shadow-2xs" title="下一個月">
+                        <i class="fa-solid fa-chevron-right text-slate-600 text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- 預設月份勾選與智慧模式狀態控制 -->
+                <div class="flex flex-wrap items-center gap-2 bg-indigo-50/75 px-3 py-1.5 rounded-xl border border-indigo-200/90 shadow-2xs">
+                    <label for="calendar-default-month-checkbox" class="flex items-center space-x-1.5 cursor-pointer select-none text-xs font-bold text-indigo-950">
+                        <input type="checkbox" id="calendar-default-month-checkbox" onchange="toggleDefaultMonthCheckbox(this.checked)" class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                        <span>設為預設開啟月份</span>
+                    </label>
+                    <span id="default-month-mode-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        自動偵測最新月份
+                    </span>
+                </div>
             </div>
 
-            <div class="flex items-center space-x-3">
+            <div class="flex flex-wrap items-center gap-2.5">
                 <span id="current-month-range-text" class="text-xs text-slate-600 font-semibold bg-indigo-50/80 px-3.5 py-1.5 rounded-xl border border-indigo-100">
                     當月天數：31 天 (起始星期：二)
                 </span>
@@ -182,7 +195,7 @@
                             <h3 class="font-bold text-sm text-slate-900 tracking-tight">全組預班總表概覽</h3>
                         </div>
 
-                        <div class="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-xl border border-blue-200 shadow-2xs">
+                        <div class="flex flex-wrap items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-blue-200 shadow-2xs">
                             <span class="text-xs font-bold text-slate-600">年度</span>
                             <select id="matrix-year-select" onchange="onMatrixYearMonthChange()" class="text-xs font-extrabold text-rose-600 bg-transparent focus:outline-none cursor-pointer">
                                 <option value="2026" selected>2026</option>
@@ -208,6 +221,11 @@
                             <span id="schedule-archive-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600">
                                 尚未建檔
                             </span>
+                            <span class="text-slate-200 hidden sm:inline">|</span>
+                            <label for="matrix-default-month-checkbox" class="flex items-center space-x-1.5 cursor-pointer select-none text-[11px] font-bold text-indigo-800 bg-indigo-50/90 hover:bg-indigo-100 px-2.5 py-1 rounded-lg border border-indigo-200 transition">
+                                <input type="checkbox" id="matrix-default-month-checkbox" onchange="toggleDefaultMonthCheckbox(this.checked)" class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                                <span>設為預設開啟月份</span>
+                            </label>
                         </div>
 
                         <div class="inline-flex bg-white p-1 rounded-xl border border-slate-200 shadow-2xs">
@@ -755,6 +773,7 @@
         let currentMonth = 12;
         let totalDays = 31;
         let startDayOfWeek = 2;
+        let userManuallyNavigatedMonth = false;
 
         let staffList = [
             { id: 'staff_1', name: '莉娟', role: '組長' },
@@ -798,6 +817,125 @@
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', !authorized);
             });
+        }
+
+        /* =====================================================================
+           預設月份設定與自動偵測最新已建檔／已匯入月份（雙機制）
+           ===================================================================== */
+        function getSavedDefaultYearMonth() {
+            try {
+                const raw = localStorage.getItem('medical_default_ym');
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (parsed && Number.isInteger(Number(parsed.year)) && Number.isInteger(Number(parsed.month))) {
+                    const y = Number(parsed.year);
+                    const m = Number(parsed.month);
+                    if (y >= 2000 && y <= 2100 && m >= 1 && m <= 12) {
+                        return { year: y, month: m };
+                    }
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function detectLatestStoredYearMonth() {
+            let candidates = [];
+            const keyRegex = /^medical_(archived|reservations|date_marks)_(\d{4})_(\d{1,2})$/;
+
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (!k) continue;
+                const match = k.match(keyRegex);
+                if (!match) continue;
+
+                const kind = match[1];
+                const y = parseInt(match[2], 10);
+                const m = parseInt(match[3], 10);
+                if (isNaN(y) || isNaN(m) || m < 1 || m > 12) continue;
+
+                let hasContent = false;
+                try {
+                    const val = JSON.parse(localStorage.getItem(k) || 'null');
+                    if (kind === 'archived') {
+                        hasContent = !!val;
+                    } else if (kind === 'reservations' && val && typeof val === 'object') {
+                        hasContent = Object.keys(val).some(cellKey => val[cellKey] && val[cellKey].type);
+                    } else if (kind === 'date_marks' && val && typeof val === 'object') {
+                        hasContent = Object.keys(val).some(dayKey => {
+                            const item = val[dayKey];
+                            return item && ((typeof item.mark === 'string' && item.mark.trim()) || (Array.isArray(item.drawnStaffIds) && item.drawnStaffIds.length > 0));
+                        });
+                    }
+                } catch (e) {}
+
+                if (hasContent) {
+                    candidates.push({ year: y, month: m, priority: kind === 'archived' ? 2 : 1 });
+                }
+            }
+
+            if (candidates.length === 0) return null;
+
+            candidates.sort((a, b) => {
+                if (b.year !== a.year) return b.year - a.year;
+                if (b.month !== a.month) return b.month - a.month;
+                return b.priority - a.priority;
+            });
+
+            return { year: candidates[0].year, month: candidates[0].month };
+        }
+
+        function resolveInitialOrSyncedYearMonth() {
+            const pinned = getSavedDefaultYearMonth();
+            if (pinned) {
+                return { year: pinned.year, month: pinned.month, mode: 'pinned' };
+            }
+            const latest = detectLatestStoredYearMonth();
+            if (latest) {
+                return { year: latest.year, month: latest.month, mode: 'auto' };
+            }
+            return { year: 2026, month: 12, mode: 'fallback' };
+        }
+
+        function updateDefaultMonthControlUI() {
+            const pinned = getSavedDefaultYearMonth();
+            const isCurrentPinned = !!(pinned && pinned.year === currentYear && pinned.month === currentMonth);
+
+            const calCheckbox = document.getElementById('calendar-default-month-checkbox');
+            const matCheckbox = document.getElementById('matrix-default-month-checkbox');
+            const modeBadge = document.getElementById('default-month-mode-badge');
+
+            if (calCheckbox) calCheckbox.checked = isCurrentPinned;
+            if (matCheckbox) matCheckbox.checked = isCurrentPinned;
+
+            if (modeBadge) {
+                if (pinned) {
+                    modeBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300';
+                    modeBadge.textContent = isCurrentPinned
+                        ? `📌 已鎖定預設 (${pinned.year}/${pinned.month}月)`
+                        : `📌 目前預設：${pinned.year}年${pinned.month}月`;
+                } else {
+                    modeBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200';
+                    modeBadge.textContent = '✨ 自動偵測最新已建檔月份';
+                }
+            }
+        }
+
+        function toggleDefaultMonthCheckbox(checked) {
+            if (checked) {
+                localStorage.setItem('medical_default_ym', JSON.stringify({
+                    year: currentYear,
+                    month: currentMonth,
+                    updatedAt: new Date().toISOString()
+                }));
+                scheduleCloudPush();
+                updateDefaultMonthControlUI();
+                showToast(`📌 已將「${currentYear} 年 ${currentMonth} 月」設為全組預設開啟月份並同步雲端！`, 'success');
+            } else {
+                localStorage.removeItem('medical_default_ym');
+                scheduleCloudPush();
+                updateDefaultMonthControlUI();
+                showToast('✨ 已取消固定預設月份，系統將自動顯示「最新已匯入／已建檔月份」。', 'info');
+            }
         }
 
         const standardLeaveTypes = [
@@ -1001,6 +1139,10 @@
 
         window.onload = function() {
             loadSavedData();
+            const resolved = resolveInitialOrSyncedYearMonth();
+            currentYear = resolved.year;
+            currentMonth = resolved.month;
+
             initUserSelect();
             updateSupervisorActionButtons();
             refreshActiveMonthData();
@@ -1082,6 +1224,7 @@
             if (rangeEl) rangeEl.textContent = `當月天數：${totalDays} 天 (起始星期：${["日","一","二","三","四","五","六"][startDayOfWeek]})`;
 
             syncMatrixYearMonthSelectors();
+            updateDefaultMonthControlUI();
         }
 
         function saveActiveMonthData() {
@@ -1180,6 +1323,7 @@
         }
 
         function changeMonth(delta) {
+            userManuallyNavigatedMonth = true;
             currentMonth += delta;
             if (currentMonth > 12) { currentMonth = 1; currentYear++; }
             else if (currentMonth < 1) { currentMonth = 12; currentYear--; }
@@ -1190,6 +1334,7 @@
         }
 
         function onMatrixYearMonthChange() {
+            userManuallyNavigatedMonth = true;
             const ySel = document.getElementById('matrix-year-select');
             const mSel = document.getElementById('matrix-month-select');
             if (ySel) currentYear = parseInt(ySel.value, 10) || currentYear;
@@ -2013,6 +2158,7 @@
                     }
                     const nameColIdx = isTwoColumnStaff ? 1 : 0;
 
+                    userManuallyNavigatedMonth = true;
                     if (currentYear !== targetYear || currentMonth !== targetMonth) {
                         currentYear = targetYear;
                         currentMonth = targetMonth;
@@ -2166,7 +2312,7 @@
 
         function confirmSaveOfficialSchedule() {
             const msg = isPreviewMode
-                ? `確定將 ${currentYear} 年 ${currentMonth} 月的預覽班表、最新人員名單（共 ${staffList.length} 人）與註記「正式建檔」並同步至雲端嗎？（將覆蓋該月份原有預班紀錄）`
+                ? `確定將 ${currentYear} 年 ${currentMonth} 月的預覽班表、最新人員名單（共 ${staffList.length} 人）與註記「正式建檔」並同步至雲端嗎？（將覆蓋該月份原有預班紀錄，並自動設為預設開啟月份）`
                 : `確定要儲存 ${currentYear} 年 ${currentMonth} 月份的「正確班表」並同步至雲端嗎？`;
 
             showConfirmDialog(msg, () => {
@@ -2180,12 +2326,19 @@
                     archivedAt: new Date().toISOString(),
                     count: Object.keys(reservations).length
                 }));
+                // 正式建檔時同步記憶為預設開啟月份，確保下次開啟與全組同步直接顯示此最新建檔月份
+                localStorage.setItem('medical_default_ym', JSON.stringify({
+                    year: currentYear,
+                    month: currentMonth,
+                    updatedAt: new Date().toISOString()
+                }));
                 saveActiveMonthData();
+                updateDefaultMonthControlUI();
                 initUserSelect();
                 renderCalendar();
                 renderStaffSummaryDashboard();
                 renderScheduleMatrix();
-                showToast(`✅ ${currentYear} 年 ${currentMonth} 月正確班表、最新人員名單與註記已正式儲存建檔並同步雲端！`, "success");
+                showToast(`✅ ${currentYear} 年 ${currentMonth} 月正確班表已正式建檔、設為預設開啟月份並同步雲端！`, "success");
             });
         }
 
@@ -3003,7 +3156,7 @@
             });
         }
 
-        function applyCloud(json) {
+        function applyCloud(json, isInitialSync = false) {
             if (isPreviewMode) return;
             const keep = pendingOps();
             cloudSnapshot = json.data || {};
@@ -3011,8 +3164,21 @@
             const merged = deepCopy(cloudSnapshot);
             applyOps(merged, keep);
             for (const k in merged) localStorage.setItem(k, JSON.stringify(merged[k]));
+            // 若雲端已移除 medical_default_ym 且無本地待同步修改，同步清除本地設定
+            if (!('medical_default_ym' in merged) && !keep.some(op => op.p[0] === 'medical_default_ym')) {
+                localStorage.removeItem('medical_default_ym');
+            }
+
             loadSavedData();
             initUserSelect();
+
+            // 若使用者尚未手動切換月份（例如剛開啟網頁同步雲端完成），自動切換至預設月份或最新已建檔月份
+            if (isInitialSync || !userManuallyNavigatedMonth) {
+                const resolved = resolveInitialOrSyncedYearMonth();
+                currentYear = resolved.year;
+                currentMonth = resolved.month;
+            }
+
             refreshActiveMonthData();
             renderCalendar();
             renderStaffSummaryDashboard();
@@ -3030,7 +3196,7 @@
                     Object.keys(readLocalAll()).forEach(k => localStorage.removeItem(k));
                 }
                 cloudReady = true;
-                applyCloud(json);
+                applyCloud(json, true);
                 setCloudStatus('ok', json);
                 if (cloudEmpty) cloudPushNow();
             } catch (err) {
@@ -3067,7 +3233,7 @@
                 });
                 const json = await res.json();
                 if (!json.ok) throw new Error(json.error);
-                applyCloud(json);
+                applyCloud(json, false);
                 setCloudStatus('ok', json);
             } catch (err) {
                 setCloudStatus('bad', null, err);
@@ -3083,7 +3249,7 @@
             if (pendingOps().length > 0) { cloudPushNow(); return; }
             try {
                 const json = await cloudGet();
-                if (json.version !== cloudVersion) applyCloud(json);
+                if (json.version !== cloudVersion) applyCloud(json, false);
                 setCloudStatus('ok', json);
             } catch (err) {
                 setCloudStatus('bad', null, err);
