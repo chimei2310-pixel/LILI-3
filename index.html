@@ -1378,21 +1378,10 @@
                         const pairKey = `${b.staff.id}_${d}`;
                         const validLeaves = getStaffValidLeaveDays(b.staff.id, d);
 
-                        let mappedDay = Number(rebookMap[pairKey]) || null;
-                        let matchedRebook = mappedDay ? validLeaves.find(v => v.day === mappedDay) : null;
-
-                        // 若尚未顯式對應或原對應日已取消，檢查該同仁本月是否有其他有效預班日可自動對應
-                        if (!matchedRebook && validLeaves.length > 0) {
-                            const claimedDays = new Set(
-                                Object.entries(rebookMap)
-                                    .filter(([k]) => k.startsWith(`${b.staff.id}_`) && k !== pairKey)
-                                    .map(([, val]) => Number(val))
-                            );
-                            const fallback = validLeaves.find(v => !claimedDays.has(v.day)) || validLeaves[validLeaves.length - 1];
-                            if (fallback) {
-                                matchedRebook = fallback;
-                            }
-                        }
+                        // 僅在明確完成補預約（rebookMap 有記錄且該日期仍為有效預約）時才帶出補預約日；
+                        // 尚未去改選預約其他日期前，不將既有其他預約日誤判為補預約完成。
+                        const mappedDay = Number(rebookMap[pairKey]) || null;
+                        const matchedRebook = mappedDay ? validLeaves.find(v => v.day === mappedDay) : null;
 
                         entries.push({
                             pairKey,
@@ -1508,13 +1497,11 @@
             const staff = staffList.find(s => s.id === staffId);
             if (!staff) return;
 
-            // 若在抽籤視窗內點擊，先關閉抽籤視窗
             const lotModal = document.getElementById('lottery-modal');
             if (lotModal && !lotModal.classList.contains('hidden')) {
                 closeLotteryModal();
             }
 
-            // 自動將當前操作身分切換為該未中籤同仁，讓同仁直接點選行事曆日期
             currentUser = staffId;
             const userSelect = document.getElementById('user-select');
             if (userSelect) userSelect.value = staffId;
@@ -1997,7 +1984,6 @@
                     badgeHtml = `<span class="block w-full text-center text-[10px] font-bold text-cyan-800 bg-cyan-100 border border-cyan-200/80 px-1.5 py-0.5 rounded-md leading-tight whitespace-normal shadow-2xs">已預約 ${count} 人，可再預約 ${remainingQuota} 人</span>`;
                 }
 
-                // 若處於補預約挑選模式，將可預約的日期加上醒目外框提示
                 if (activeRebookContext && !isLocked && !isDrawnDone && count < quota) {
                     bgClass += " ring-2 ring-amber-400/80";
                 }
@@ -2089,7 +2075,6 @@
             if (nameSpan) nameSpan.textContent = `[${targetNameStr}]`;
             if (dateSpan) dateSpan.textContent = dateStr;
 
-            // 補預約提示標籤
             const rebookBadge = document.getElementById('modal-rebook-hint-badge');
             const rebookText = document.getElementById('modal-rebook-hint-text');
             if (rebookBadge) {
@@ -2232,33 +2217,18 @@
             const normalizedCode = normalizeLeaveCode(leaveName);
             reservations[key] = { type: normalizedCode, timestamp: new Date().toISOString() };
 
-            // 檢查是否為未中籤補預約完成
+            // 僅在使用者明確針對某筆未中籤進行補預約挑選時，才寫入補預約完成日期
             let completedRebookInfo = null;
-            if (!isShift) {
-                if (activeRebookContext && activeRebookContext.staffId === targetId && activeRebookContext.lostDay !== chosenDay) {
-                    const pairKey = `${targetId}_${activeRebookContext.lostDay}`;
-                    rebookMap[pairKey] = chosenDay;
-                    completedRebookInfo = {
-                        lostDay: activeRebookContext.lostDay,
-                        chosenDay,
-                        leaveCode: normalizedCode
-                    };
-                    activeRebookContext = null;
-                    updateRebookGuideBanner();
-                } else {
-                    // 若未透過引導按鈕，但該同仁有尚未對應的未中籤紀錄，亦自動綁定
-                    const pendingEntries = getUnluckyTrackingEntries().filter(
-                        e => e.staff.id === targetId && e.lostDay !== chosenDay && e.rebookedDay === null
-                    );
-                    if (pendingEntries.length > 0) {
-                        rebookMap[pendingEntries[0].pairKey] = chosenDay;
-                        completedRebookInfo = {
-                            lostDay: pendingEntries[0].lostDay,
-                            chosenDay,
-                            leaveCode: normalizedCode
-                        };
-                    }
-                }
+            if (!isShift && activeRebookContext && activeRebookContext.staffId === targetId && activeRebookContext.lostDay !== chosenDay) {
+                const pairKey = `${targetId}_${activeRebookContext.lostDay}`;
+                rebookMap[pairKey] = chosenDay;
+                completedRebookInfo = {
+                    lostDay: activeRebookContext.lostDay,
+                    chosenDay,
+                    leaveCode: normalizedCode
+                };
+                activeRebookContext = null;
+                updateRebookGuideBanner();
             }
 
             saveActiveMonthData();
@@ -2304,7 +2274,6 @@
             const lotKey = `${currentYear}_${currentMonth}_${clearedDay}`;
             if (lotteryRecords[lotKey]) delete lotteryRecords[lotKey][targetId];
 
-            // 若清除的是某筆未中籤的補預約日，同步移除對應
             Object.keys(rebookMap).forEach(pk => {
                 if (pk.startsWith(`${targetId}_`) && Number(rebookMap[pk]) === clearedDay) {
                     delete rebookMap[pk];
