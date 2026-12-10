@@ -12,23 +12,40 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif; }
+        /* 3D 翻牌看板動畫樣式 */
+        .flip-card-perspective { perspective: 1000px; }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card-inner.is-flipped { transform: rotateY(180deg); }
+        .flip-card-face {
+            position: absolute;
+            inset: 0;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+        }
+        .flip-card-back { transform: rotateY(180deg); }
     </style>
 </head>
-<body class="bg-gradient-to-br from-slate-100 via-indigo-50/40 to-slate-200 text-slate-800 min-h-screen flex flex-col">
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
     <!-- 頂部訊息提示列（取代原生 alert） -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
     <!-- 系統確認對話框（取代原生 confirm） -->
     <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 border-2 border-amber-300 transform transition-all">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 border border-slate-200 transform transition-all">
             <div class="flex items-center space-x-2.5 text-amber-600">
                 <div class="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
                     <i class="fa-solid fa-triangle-exclamation text-lg"></i>
                 </div>
                 <h3 id="confirm-modal-title" class="font-extrabold text-base text-slate-900">系統確認</h3>
             </div>
-            <p id="confirm-modal-message" class="text-sm font-medium text-slate-700 leading-relaxed whitespace-pre-line bg-amber-50/70 p-3.5 rounded-xl border border-amber-200/80"></p>
+            <p id="confirm-modal-message" class="text-sm font-medium text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50 p-3.5 rounded-xl border border-slate-200"></p>
             <div class="flex justify-end space-x-2.5 pt-2 border-t border-slate-100">
                 <button id="confirm-cancel-btn" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">取消</button>
                 <button id="confirm-ok-btn" class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm">確定執行</button>
@@ -37,38 +54,38 @@
     </div>
 
     <!-- 頂部導覽列 -->
-    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 shadow-xs">
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-xs">
         <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
             <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-700 to-indigo-600 flex items-center justify-center text-white font-bold shadow-md">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold shadow-sm">
                     <i class="fa-solid fa-hospital-user text-lg"></i>
                 </div>
                 <div>
-                    <h1 class="text-base font-bold text-slate-900 tracking-tight">醫療服務組排班預班系統</h1>
+                    <h1 class="text-base font-extrabold text-slate-900 tracking-tight">醫療服務組排班預班系統</h1>
                     <p class="text-xs text-slate-500 font-medium">佳里奇美醫院｜醫療服務組同仁自主預班與排班管理平台</p>
                 </div>
             </div>
 
             <!-- 頂部右側操作區 -->
             <div class="flex flex-wrap items-center gap-2.5">
-                <span id="cloud-sync-status" class="text-xs font-semibold px-3 py-1.5 rounded-xl border bg-amber-50 text-amber-700 border-amber-200">⏳ 雲端連線中…</span>
-                <div class="flex items-center space-x-2.5 bg-blue-50/90 px-4 py-2 rounded-2xl border-2 border-blue-300 shadow-sm hover:border-blue-400 transition">
+                <span id="cloud-sync-status" class="text-xs font-semibold px-3 py-1.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200">⏳ 雲端連線中…</span>
+                <div class="flex items-center space-x-2.5 bg-blue-50/70 px-4 py-2 rounded-2xl border-2 border-blue-200 shadow-2xs hover:border-blue-300 transition">
                     <i class="fa-solid fa-user-gear text-blue-600 text-base"></i>
                     <span class="text-sm font-bold text-slate-800 whitespace-nowrap">當前身分：</span>
-                    <select id="user-select" onchange="switchUser()" class="bg-white/90 px-2.5 py-1 rounded-lg border border-blue-200 text-sm sm:text-base font-extrabold text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
+                    <select id="user-select" onchange="switchUser()" class="bg-white px-3 py-1 rounded-xl border border-blue-200 text-sm sm:text-base font-extrabold text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
                         <!-- 由 JS 動態填入 -->
                     </select>
                 </div>
 
-                <button onclick="openImportModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center shadow-sm">
+                <button onclick="openImportModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-full text-xs font-semibold transition flex items-center shadow-sm">
                     <i class="fa-solid fa-users-gear mr-1.5"></i> 匯入排班名單
                 </button>
 
-                <button onclick="openLeaveModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center shadow-sm">
+                <button onclick="openLeaveModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-full text-xs font-semibold transition flex items-center shadow-sm">
                     <i class="fa-solid fa-tags mr-1.5"></i> 自定義假別維護
                 </button>
 
-                <button onclick="openRulesModal()" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center shadow-sm">
+                <button onclick="openRulesModal()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-semibold transition flex items-center shadow-sm">
                     <i class="fa-solid fa-book-open mr-1.5"></i> 預班規則
                 </button>
             </div>
@@ -79,22 +96,22 @@
     <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
 
         <!-- 補預約引導橫幅（當同仁從未中籤追蹤名單點擊「再去預約其他日期」時顯示） -->
-        <div id="rebook-guide-banner" class="hidden bg-gradient-to-r from-amber-50 via-orange-50 to-amber-100 border-2 border-amber-400 p-4 rounded-2xl shadow-md flex flex-wrap items-center justify-between gap-3">
+        <div id="rebook-guide-banner" class="hidden bg-gradient-to-r from-blue-50 via-indigo-50 to-sky-50 border-2 border-blue-300 p-4 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs animate-bounce">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs animate-bounce">
                     <i class="fa-solid fa-calendar-check text-lg"></i>
                 </div>
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-amber-600 text-white">補預約挑選模式</span>
-                        <h4 id="rebook-guide-title" class="text-sm font-extrabold text-amber-950">正在為同仁進行未中籤補預約</h4>
+                        <span class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-blue-600 text-white">補預約挑選模式</span>
+                        <h4 id="rebook-guide-title" class="text-sm font-extrabold text-slate-900">正在為同仁進行未中籤補預約</h4>
                     </div>
-                    <p id="rebook-guide-desc" class="text-xs text-amber-900 mt-1 font-medium">
+                    <p id="rebook-guide-desc" class="text-xs text-slate-700 mt-1 font-medium">
                         請直接點選下方行事曆中「可預約」或「已預約未滿額」的日期完成假別選擇，系統將自動登記為該筆未中籤的補預約日！
                     </p>
                 </div>
             </div>
-            <button type="button" onclick="cancelRebookMode()" class="bg-white hover:bg-amber-200/70 text-amber-950 border border-amber-400 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-2xs shrink-0">
+            <button type="button" onclick="cancelRebookMode()" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-2xs shrink-0">
                 <i class="fa-solid fa-xmark mr-1"></i> 結束補預約模式
             </button>
         </div>
@@ -103,21 +120,21 @@
         <div id="lottery-banner-container"></div>
 
         <!-- 月份切換與控制列 -->
-        <div id="calendar-section-anchor" class="bg-white/90 backdrop-blur-sm p-4 rounded-2xl shadow-md border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
+        <div id="calendar-section-anchor" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
             <div class="flex flex-wrap items-center gap-3">
                 <div class="flex items-center space-x-2.5">
                     <button onclick="changeMonth(-1)" class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center hover:bg-slate-100 transition shadow-2xs" title="上一個月">
-                        <i class="fa-solid fa-chevron-left text-slate-600 text-xs"></i>
+                        <i class="fa-solid fa-chevron-left text-slate-700 text-xs"></i>
                     </button>
-                    <h2 id="calendar-title-heading" class="text-base font-bold text-slate-900 tracking-tight">2026 年 12 月份 預班行事曆</h2>
+                    <h2 id="calendar-title-heading" class="text-base font-extrabold text-slate-900 tracking-tight">2026 年 12 月份 預班行事曆</h2>
                     <button onclick="changeMonth(1)" class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center hover:bg-slate-100 transition shadow-2xs" title="下一個月">
-                        <i class="fa-solid fa-chevron-right text-slate-600 text-xs"></i>
+                        <i class="fa-solid fa-chevron-right text-slate-700 text-xs"></i>
                     </button>
                 </div>
 
                 <!-- 預設月份勾選與智慧模式狀態控制 -->
-                <div class="flex flex-wrap items-center gap-2 bg-indigo-50/75 px-3 py-1.5 rounded-xl border border-indigo-200/90 shadow-2xs">
-                    <label for="calendar-default-month-checkbox" class="flex items-center space-x-1.5 cursor-pointer select-none text-xs font-bold text-indigo-950">
+                <div class="flex flex-wrap items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+                    <label for="calendar-default-month-checkbox" class="flex items-center space-x-1.5 cursor-pointer select-none text-xs font-bold text-slate-800">
                         <input type="checkbox" id="calendar-default-month-checkbox" onchange="toggleDefaultMonthCheckbox(this.checked)" class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer">
                         <span>設為預設開啟月份</span>
                     </label>
@@ -128,7 +145,7 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
-                <span id="current-month-range-text" class="text-xs text-slate-600 font-semibold bg-indigo-50/80 px-3.5 py-1.5 rounded-xl border border-indigo-100">
+                <span id="current-month-range-text" class="text-xs text-slate-700 font-semibold bg-slate-100 px-3.5 py-1.5 rounded-xl border border-slate-200">
                     當月天數：31 天 (起始星期：二)
                 </span>
                 <button id="reset-month-btn" onclick="clearCurrentMonthReservations()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center shadow-2xs">
@@ -138,7 +155,7 @@
         </div>
 
         <!-- 圖例說明列 -->
-        <div class="bg-white/90 backdrop-blur-sm px-5 py-3 rounded-2xl shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between text-xs font-medium text-slate-600 gap-3">
+        <div class="bg-white px-5 py-3 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between text-xs font-medium text-slate-700 gap-3">
             <div class="flex flex-wrap items-center gap-4">
                 <div class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block shadow-2xs"></span><span>可預約</span></div>
                 <div class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full bg-cyan-500 inline-block shadow-2xs"></span><span>已預約未滿額</span></div>
@@ -146,7 +163,7 @@
                 <div class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full bg-slate-400 inline-block shadow-2xs"></span><span>已鎖班</span></div>
                 <div class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block shadow-2xs"></span><span>已達上限 (一般2人/長假報備1人/病產育3人)</span></div>
                 <div class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block shadow-2xs"></span><span>超額警戒 (需抽籤)</span></div>
-                <div class="flex items-center space-x-1 text-amber-800 font-semibold"><i class="fa-solid fa-lock text-[11px] text-amber-600"></i><span>主管已鎖定假別/班別</span></div>
+                <div class="flex items-center space-x-1 text-slate-700 font-semibold"><i class="fa-solid fa-lock text-[11px] text-amber-600"></i><span>主管已鎖定假別/班別</span></div>
             </div>
             <div class="text-slate-500 italic">
                 💡 提示：點擊行事曆日期或下方總表格子即可進行預約、班別維護或鎖定設定。
@@ -154,16 +171,16 @@
         </div>
 
         <!-- 預班行事曆格狀區 -->
-        <div class="bg-white/95 backdrop-blur-sm rounded-2xl shadow-md border border-slate-200/80 overflow-x-auto p-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto p-4">
             <div class="min-w-[760px]">
                 <div class="grid grid-cols-7 gap-2 mb-2 text-center font-bold text-xs">
-                    <div class="py-2 text-red-500 bg-red-50/60 rounded-xl">日 (Sun)</div>
-                    <div class="py-2 text-slate-700 bg-slate-50 rounded-xl">一 (Mon)</div>
-                    <div class="py-2 text-slate-700 bg-slate-50 rounded-xl">二 (Tue)</div>
-                    <div class="py-2 text-slate-700 bg-slate-50 rounded-xl">三 (Wed)</div>
-                    <div class="py-2 text-slate-700 bg-slate-50 rounded-xl">四 (Thu)</div>
-                    <div class="py-2 text-slate-700 bg-slate-50 rounded-xl">五 (Fri)</div>
-                    <div class="py-2 text-red-500 bg-red-50/60 rounded-xl">六 (Sat)</div>
+                    <div class="py-2 text-red-600 bg-rose-50 rounded-xl border border-rose-100">日 (Sun)</div>
+                    <div class="py-2 text-slate-700 bg-slate-100 rounded-xl border border-slate-200/80">一 (Mon)</div>
+                    <div class="py-2 text-slate-700 bg-slate-100 rounded-xl border border-slate-200/80">二 (Tue)</div>
+                    <div class="py-2 text-slate-700 bg-slate-100 rounded-xl border border-slate-200/80">三 (Wed)</div>
+                    <div class="py-2 text-slate-700 bg-slate-100 rounded-xl border border-slate-200/80">四 (Thu)</div>
+                    <div class="py-2 text-slate-700 bg-slate-100 rounded-xl border border-slate-200/80">五 (Fri)</div>
+                    <div class="py-2 text-red-600 bg-rose-50 rounded-xl border border-rose-100">六 (Sat)</div>
                 </div>
                 <div id="calendar-days" class="grid grid-cols-7 gap-2">
                     <!-- 由 JS 動態渲染 -->
@@ -172,8 +189,8 @@
         </div>
 
         <!-- 抽籤未中籤（×）補預約追蹤名單看板（當月有未中籤紀錄時自動顯示） -->
-        <div id="unlucky-tracking-section" class="hidden bg-white/95 backdrop-blur-sm rounded-2xl shadow-md border-2 border-rose-300/90 p-5 space-y-4">
-            <div class="flex flex-wrap justify-between items-center gap-3 border-b border-rose-100 pb-3">
+        <div id="unlucky-tracking-section" class="hidden bg-white rounded-2xl shadow-sm border-2 border-rose-200 p-5 space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-100 pb-3">
                 <div class="flex items-center space-x-2.5">
                     <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-clipboard-list text-lg"></i>
@@ -190,7 +207,7 @@
                         </p>
                     </div>
                 </div>
-                <div id="unlucky-progress-pill" class="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">
+                <div id="unlucky-progress-pill" class="text-xs font-bold px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
                     補預約進度統計中…
                 </div>
             </div>
@@ -201,13 +218,13 @@
         </div>
 
         <!-- 同仁預約狀況與登記天數清單看板 -->
-        <div class="bg-white/95 backdrop-blur-sm rounded-2xl shadow-md border border-slate-200/80 p-5 space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
             <div class="flex flex-wrap justify-between items-center gap-3">
                 <div class="flex items-center space-x-2">
                     <i class="fa-solid fa-users-rectangle text-blue-600 text-lg"></i>
-                    <h3 class="font-bold text-sm text-slate-900 tracking-tight">同仁預約狀況與登記天數清單看板</h3>
+                    <h3 class="font-extrabold text-sm text-slate-900 tracking-tight">同仁預約狀況與登記天數清單看板</h3>
                 </div>
-                <span class="text-xs text-slate-600 font-medium bg-slate-100/80 px-3 py-1 rounded-lg border border-slate-200/60">
+                <span class="text-xs text-slate-600 font-medium bg-slate-100 px-3 py-1 rounded-lg border border-slate-200">
                     掌握每位同仁登記天數（0天以紅底標示，方便主管提醒；紙本班別、鎖班日與抽籤未中籤不計入預班天數）
                 </span>
             </div>
@@ -217,20 +234,20 @@
         </div>
 
         <!-- 全組預班總表概覽 -->
-        <div class="bg-white/95 backdrop-blur-sm rounded-2xl shadow-md border border-slate-200/80 p-5 space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
             <!-- Excel 匯入預覽核對橫幅 -->
-            <div id="preview-mode-banner" class="hidden bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+            <div id="preview-mode-banner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
                 <div class="flex items-center space-x-3">
                     <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-eye text-base"></i>
                     </div>
                     <div>
-                        <h4 class="text-xs sm:text-sm font-bold text-amber-950">目前為「Excel 匯入預覽核對模式」（尚未正式建檔與同步雲端）</h4>
-                        <p id="preview-mode-summary" class="text-xs text-amber-800 mt-0.5">請檢視下方預班總表與行事曆無誤後，點擊「儲存正確班表」正式建檔；若需放棄預覽請點擊「放棄預覽還原」。</p>
+                        <h4 class="text-xs sm:text-sm font-bold text-slate-900">目前為「Excel 匯入預覽核對模式」（尚未正式建檔與同步雲端）</h4>
+                        <p id="preview-mode-summary" class="text-xs text-slate-700 mt-0.5">請檢視下方預班總表與行事曆無誤後，點擊「儲存正確班表」正式建檔；若需放棄預覽請點擊「放棄預覽還原」。</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button onclick="discardExcelPreview()" class="bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 px-3.5 py-2 rounded-xl text-xs font-semibold transition">
+                    <button onclick="discardExcelPreview()" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 px-3.5 py-2 rounded-xl text-xs font-semibold transition">
                         <i class="fa-solid fa-rotate-left mr-1"></i> 放棄預覽還原
                     </button>
                     <button onclick="confirmSaveOfficialSchedule()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm animate-pulse">
@@ -240,23 +257,23 @@
             </div>
 
             <!-- 總表工具列 -->
-            <div class="bg-slate-50/90 p-3.5 rounded-2xl border border-slate-200/80 space-y-3">
+            <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex flex-wrap items-center gap-2.5">
                         <div class="flex items-center space-x-2">
                             <i class="fa-solid fa-table-cells text-blue-600 text-lg"></i>
-                            <h3 class="font-bold text-sm text-slate-900 tracking-tight">全組預班總表概覽</h3>
+                            <h3 class="font-extrabold text-sm text-slate-900 tracking-tight">全組預班總表概覽</h3>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-blue-200 shadow-2xs">
-                            <span class="text-xs font-bold text-slate-600">年度</span>
+                        <div class="flex flex-wrap items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+                            <span class="text-xs font-bold text-slate-700">年度</span>
                             <select id="matrix-year-select" onchange="onMatrixYearMonthChange()" class="text-xs font-extrabold text-rose-600 bg-transparent focus:outline-none cursor-pointer">
                                 <option value="2026" selected>2026</option>
                                 <option value="2027">2027</option>
                                 <option value="2028">2028</option>
                             </select>
                             <span class="text-slate-300">|</span>
-                            <span class="text-xs font-bold text-slate-600">月份</span>
+                            <span class="text-xs font-bold text-slate-700">月份</span>
                             <select id="matrix-month-select" onchange="onMatrixYearMonthChange()" class="text-xs font-extrabold text-rose-600 bg-transparent focus:outline-none cursor-pointer">
                                 <option value="1">1月</option>
                                 <option value="2">2月</option>
@@ -275,7 +292,7 @@
                                 尚未建檔
                             </span>
                             <span class="text-slate-200 hidden sm:inline">|</span>
-                            <label for="matrix-default-month-checkbox" class="flex items-center space-x-1.5 cursor-pointer select-none text-[11px] font-bold text-indigo-800 bg-indigo-50/90 hover:bg-indigo-100 px-2.5 py-1 rounded-lg border border-indigo-200 transition">
+                            <label for="matrix-default-month-checkbox" class="flex items-center space-x-1.5 cursor-pointer select-none text-[11px] font-bold text-slate-800 bg-slate-100 hover:bg-slate-200/70 px-2.5 py-1 rounded-lg border border-slate-200 transition">
                                 <input type="checkbox" id="matrix-default-month-checkbox" onchange="toggleDefaultMonthCheckbox(this.checked)" class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer">
                                 <span>設為預設開啟月份</span>
                             </label>
@@ -292,7 +309,7 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5 pt-1 border-t border-slate-200/70">
+                <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-200">
                     <button id="import-excel-schedule-btn" onclick="openExcelScheduleModal()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center shadow-2xs">
                         <i class="fa-solid fa-file-import mr-1.5 text-emerald-600"></i> 匯入 Excel 班表
                     </button>
@@ -308,16 +325,16 @@
                 </div>
             </div>
 
-            <p id="matrix-helper-hint" class="text-xs text-slate-500">點擊下方表格任一格子即可直接為該同仁、該日期維護/指派排班與特殊班別、假別代碼（帶 🔒 標記為主管已鎖定）；點選上方「日期 / 星期」表頭可開啟「日期標記維護選單」</p>
+            <p id="matrix-helper-hint" class="text-xs text-slate-600">點擊下方表格任一格子即可直接為該同仁、該日期維護/指派排班與特殊班別、假別代碼（帶 🔒 標記為主管已鎖定）；點選上方「日期 / 星期」表頭可開啟「日期標記維護選單」</p>
 
             <!-- 空白狀態引導卡片 -->
             <div id="schedule-empty-state" class="hidden border-2 border-dashed border-slate-300 rounded-2xl bg-slate-50/70 py-12 px-6 text-center space-y-4">
-                <div class="w-14 h-14 rounded-2xl bg-slate-200/80 text-slate-500 flex items-center justify-center mx-auto shadow-2xs">
+                <div class="w-14 h-14 rounded-2xl bg-slate-200/80 text-slate-700 flex items-center justify-center mx-auto shadow-2xs">
                     <i class="fa-solid fa-calendar-xmark text-2xl"></i>
                 </div>
                 <div class="space-y-1.5 max-w-md mx-auto">
                     <h4 id="empty-state-title" class="text-base font-extrabold text-slate-900">2026年12月 排班表目前為空白狀態</h4>
-                    <p class="text-xs text-slate-500 leading-relaxed">
+                    <p class="text-xs text-slate-600 leading-relaxed">
                         此月份排班表已清空或尚未建檔。請由授權主管點擊下方按鈕匯入正確的 Excel 班表檔案並確認儲存建檔，或手動展開空白總表開始登記。
                     </p>
                 </div>
@@ -332,7 +349,7 @@
             </div>
 
             <!-- 預班總表矩陣表格 -->
-            <div id="schedule-matrix-wrapper" class="overflow-x-auto border border-slate-200 rounded-xl shadow-inner">
+            <div id="schedule-matrix-wrapper" class="overflow-x-auto border border-slate-200 rounded-xl shadow-inner bg-white">
                 <table id="schedule-matrix-table" class="w-full text-xs text-center border-collapse">
                     <!-- 由 JS 動態渲染 -->
                 </table>
@@ -341,34 +358,34 @@
     </main>
 
     <!-- 頁尾 -->
-    <footer class="bg-white/80 backdrop-blur-md border-t border-slate-200/80 py-4 text-center text-xs text-slate-500 mt-auto">
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-auto">
         佳里奇美醫院 醫療服務組排班預班系統 &copy; 2026 All Rights Reserved.
     </footer>
 
     <!-- 視窗 1：專屬排班與班別維護 -->
     <div id="booking-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 space-y-4 transform transition-all">
+        <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full p-6 space-y-4 transform transition-all border border-slate-200">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
                 <div class="flex items-center space-x-2">
                     <i class="fa-solid fa-user-pen text-blue-600 text-lg"></i>
-                    <h3 class="font-bold text-base text-slate-900">專屬排班與班別維護</h3>
+                    <h3 class="font-extrabold text-base text-slate-900">專屬排班與班別維護</h3>
                 </div>
                 <button onclick="closeBookingModal()" class="text-slate-400 hover:text-slate-600 p-1">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
             
-            <div id="modal-user-info" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 font-medium space-y-1">
+            <div id="modal-user-info" class="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200 font-medium space-y-1">
                 <div>
                     操作身分：<span id="modal-operator-name" class="font-extrabold text-indigo-700"></span>
                     <span class="mx-1 text-slate-400">➔</span>
                     正在為 <span id="modal-current-username" class="font-bold text-blue-700"></span> 維護 <span id="modal-current-datestr" class="font-bold text-slate-800"></span> 的班別與假別：
                 </div>
-                <div id="modal-rebook-hint-badge" class="hidden text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-1.5 rounded-lg font-bold flex items-center space-x-1.5 mt-1">
-                    <i class="fa-solid fa-calendar-plus text-amber-600"></i>
+                <div id="modal-rebook-hint-badge" class="hidden text-blue-900 bg-blue-50 border border-blue-200 px-2.5 py-1.5 rounded-lg font-bold flex items-center space-x-1.5 mt-1">
+                    <i class="fa-solid fa-calendar-plus text-blue-600"></i>
                     <span id="modal-rebook-hint-text">目前正為未中籤紀錄挑選補預約日期</span>
                 </div>
-                <div id="modal-cell-locked-badge" class="hidden text-amber-800 bg-amber-100/90 border border-amber-300 px-2.5 py-1 rounded-lg font-bold flex items-center space-x-1.5 mt-1">
+                <div id="modal-cell-locked-badge" class="hidden text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg font-bold flex items-center space-x-1.5 mt-1">
                     <i class="fa-solid fa-lock text-amber-600"></i>
                     <span>此格預定假期／班別已由主管鎖定（一般同仁無法修改或清除）</span>
                 </div>
@@ -417,25 +434,25 @@
 
     <!-- 視窗 2：自定義假別維護 -->
     <div id="leave-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5 border border-slate-200">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
                 <div class="flex items-center space-x-2">
                     <i class="fa-solid fa-tags text-indigo-600 text-lg"></i>
-                    <h3 class="font-bold text-base text-slate-900">自定義假別維護</h3>
+                    <h3 class="font-extrabold text-base text-slate-900">自定義假別維護</h3>
                 </div>
                 <button onclick="closeLeaveModal()" class="text-slate-400 hover:text-slate-600 p-1">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
-            <p class="text-xs text-slate-500">您可隨時新增或維護專屬假別代碼。</p>
+            <p class="text-xs text-slate-600">您可隨時新增或維護專屬假別代碼。</p>
             
             <div id="custom-leave-tags-container" class="flex flex-wrap gap-2 py-2"></div>
 
             <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
                 <h4 class="text-xs font-bold text-slate-700">+ 新增自定義假別</h4>
                 <div class="grid grid-cols-2 gap-3">
-                    <input type="text" id="new-leave-name" placeholder="假別名稱 (例如: 榮譽假)" class="border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500">
-                    <select id="new-leave-color" class="border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500">
+                    <input type="text" id="new-leave-name" placeholder="假別名稱 (例如: 榮譽假)" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500">
+                    <select id="new-leave-color" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500">
                         <option value="bg-blue-600">藍色系</option>
                         <option value="bg-indigo-600">靛色系</option>
                         <option value="bg-emerald-600">綠色系</option>
@@ -459,12 +476,12 @@
 
     <!-- 視窗 3：預班規則詳情 -->
     <div id="rules-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4 border border-slate-200">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-                <h3 class="font-bold text-base text-slate-900"><i class="fa-solid fa-book-open text-blue-600 mr-2"></i>醫療服務組預班規則詳情</h3>
+                <h3 class="font-extrabold text-base text-slate-900"><i class="fa-solid fa-book-open text-blue-600 mr-2"></i>醫療服務組預班規則詳情</h3>
                 <button onclick="closeRulesModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <div class="space-y-3 text-xs text-slate-600 leading-relaxed max-h-[65vh] overflow-y-auto pr-1">
+            <div class="space-y-3 text-xs text-slate-700 leading-relaxed max-h-[65vh] overflow-y-auto pr-1">
                 <div class="text-[11px] font-bold text-blue-700 tracking-wide">【個人預班天數與假別規範】</div>
                 <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
                     <span class="font-bold text-slate-900">1. 一般預班天數：</span>維持 2 天（提特休 v 或 / 休皆可）。
@@ -478,8 +495,8 @@
                 <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
                     <span class="font-bold text-slate-900">4. 長天數預班：</span>預 4 天請走報備程序；預 5 天（含）以上請走長假申請。
                 </div>
-                <div class="bg-amber-50 p-3 rounded-xl border border-amber-300 text-amber-900">
-                    <span class="font-bold">5. 頻率限制與排除規則：</span>不能同時預約 2 個或以上的週一、週六或週日（產假、病假、育嬰留停除外）。若某日經主管鎖定不開放預約（已鎖班），或抽籤結果為未中籤（× 籤），該紀錄皆排除所有預班規則（等同沒有預約），不影響同仁改預約其他日期。
+                <div class="bg-blue-50 p-3 rounded-xl border border-blue-200 text-slate-800">
+                    <span class="font-bold text-blue-900">5. 頻率限制與排除規則：</span>不能同時預約 2 個或以上的週一、週六或週日（產假、病假、育嬰留停除外）。若某日經主管鎖定不開放預約（已鎖班），或抽籤結果為未中籤（× 籤），該紀錄皆排除所有預班規則（等同沒有預約），不影響同仁改預約其他日期。
                 </div>
 
                 <div class="text-[11px] font-bold text-indigo-700 tracking-wide pt-2 border-t border-slate-100">【每日名額上限與線上抽籤規範】</div>
@@ -489,7 +506,7 @@
                 <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
                     <span class="font-bold text-slate-900">7. 病假／產假／育嬰假名額：</span>當日有病假、產假、育嬰假（含育嬰留停）者，免抽必休者外，1 天維持可以再預 2 人（超過名額才需抽籤）。
                 </div>
-                <div class="bg-violet-50 p-3 rounded-xl border border-violet-300 text-violet-950">
+                <div class="bg-violet-50 p-3 rounded-xl border border-violet-200 text-violet-950">
                     <span class="font-bold">8. 已完成抽班日期鎖定與免抽資格：</span>一般情況可預約名額為 2 人；預約長假期、報備、病假、產假、育嬰假者免抽籤列為必休（○ 籤）。凡已完成抽班程序的日期將以紫羅蘭色標示，其他人不可再預約該日；未中籤者可透過「未中籤補預約追蹤名單」改預約其他開放日期。
                 </div>
             </div>
@@ -501,17 +518,17 @@
 
     <!-- 視窗 4：匯入排班人員與名單 -->
     <div id="import-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 border border-slate-200">
             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-                <h3 class="font-bold text-base text-slate-900"><i class="fa-solid fa-users-gear text-emerald-600 mr-2"></i>匯入排班人員與名單</h3>
+                <h3 class="font-extrabold text-base text-slate-900"><i class="fa-solid fa-users-gear text-emerald-600 mr-2"></i>匯入排班人員與名單</h3>
                 <button onclick="closeImportModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <p class="text-xs text-slate-500">您可以上傳 Excel 檔案 (.xlsx, .xls) 或 CSV 檔案，或直接在下方貼上人員名單（格式：職稱 姓名 或 職稱,姓名，每行一位）。</p>
+            <p class="text-xs text-slate-600">您可以上傳 Excel 檔案 (.xlsx, .xls) 或 CSV 檔案，或直接在下方貼上人員名單（格式：職稱 姓名 或 職稱,姓名，每行一位）。</p>
             
             <div class="space-y-3">
                 <label class="block text-xs font-bold text-slate-700">上傳 Excel 或 CSV 檔案：</label>
                 <div class="flex items-center space-x-2">
-                    <input type="file" id="roster-file-input" accept=".xlsx, .xls, .csv" class="border border-slate-300 rounded-xl px-3 py-2 text-xs w-full text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer">
+                    <input type="file" id="roster-file-input" accept=".xlsx, .xls, .csv" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs w-full text-slate-600 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer">
                     <button onclick="clearImportFileInput()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-2 rounded-xl text-xs font-semibold transition" title="取消選擇檔案">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
@@ -520,7 +537,7 @@
 
             <div class="space-y-1">
                 <label class="block text-xs font-bold text-slate-700">或直接貼上人員資料（例如：組長 莉娟）：</label>
-                <textarea id="roster-textarea" rows="5" class="w-full border border-slate-300 rounded-xl p-3 text-xs font-mono focus:outline-none focus:border-emerald-500" placeholder="例如：
+                <textarea id="roster-textarea" rows="5" class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs font-mono focus:outline-none focus:border-emerald-500" placeholder="例如：
 組長 莉娟
 副組長 麗雯
 小組長 佩君
@@ -530,7 +547,7 @@
             </div>
 
             <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
-                <button onclick="resetDefaultStaffList()" class="text-xs text-slate-500 hover:text-slate-700 underline">重設回預設名單</button>
+                <button onclick="resetDefaultStaffList()" class="text-xs text-slate-600 hover:text-slate-800 underline">重設回預設名單</button>
                 <div class="flex space-x-2">
                     <button onclick="closeImportModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold">取消</button>
                     <button onclick="processImportRoster()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-xs">確認匯入更新</button>
@@ -601,19 +618,19 @@
                     </div>
                 </div>
 
-                <div id="excel-dropzone" onclick="document.getElementById('excel-schedule-file-input').click()" class="border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50/60 hover:bg-emerald-50/30 rounded-2xl p-7 text-center space-y-2.5 cursor-pointer transition">
+                <div id="excel-dropzone" onclick="document.getElementById('excel-schedule-file-input').click()" class="border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 hover:bg-emerald-50/30 rounded-2xl p-7 text-center space-y-2.5 cursor-pointer transition">
                     <div class="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
                     </div>
                     <div class="space-y-1">
                         <p class="text-sm font-extrabold text-slate-800">請選擇排班表 Excel 檔案 (.xlsx / .xls)</p>
-                        <p id="excel-dropzone-hint" class="text-xs text-slate-500">系統會依匯入檔案全面更新人員名單（班別、姓名與順序）、註記列與排班代號，並先帶入主畫面預覽</p>
+                        <p id="excel-dropzone-hint" class="text-xs text-slate-600">系統會依匯入檔案全面更新人員名單（班別、姓名與順序）、註記列與排班代號，並先帶入主畫面預覽</p>
                     </div>
                     <div class="pt-1 flex flex-wrap items-center justify-center gap-2.5">
                         <span class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xs inline-block">
                             選擇檔案
                         </span>
-                        <span id="excel-selected-filename" class="text-xs text-slate-500 font-medium">未選擇任何檔案</span>
+                        <span id="excel-selected-filename" class="text-xs text-slate-600 font-medium">未選擇任何檔案</span>
                     </div>
                     <input type="file" id="excel-schedule-file-input" accept=".xlsx, .xls, .csv" class="hidden" onchange="handleExcelScheduleFileSelect(event)">
                 </div>
@@ -641,7 +658,7 @@
 
             <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
                 <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-600">目前日期標記：</span>
+                    <span class="text-xs font-bold text-slate-700">目前日期標記：</span>
                     <span id="current-date-mark-display" class="text-xs font-extrabold text-indigo-700">無標記</span>
                 </div>
 
@@ -660,26 +677,26 @@
                         <i class="fa-solid fa-pen-nib text-indigo-600 mr-1"></i> 自行維護標記欄位（可自訂輸入）：
                     </label>
                     <input type="text" id="custom-date-mark-input" oninput="syncDateMarkInputPreview()" placeholder="例如：元旦休診、忘年會、月會、院慶..." class="w-full bg-white border border-indigo-300 rounded-xl px-3.5 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    <p class="text-[11px] text-slate-500">可點選上方快捷選項或直接在此輸入自訂文字（清空即代表移除標記）。</p>
+                    <p class="text-[11px] text-slate-600">可點選上方快捷選項或直接在此輸入自訂文字（清空即代表移除標記）。</p>
                 </div>
 
-                <div class="bg-amber-50/70 border border-amber-300/90 rounded-2xl p-4 space-y-2.5">
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h4 class="text-xs font-extrabold text-amber-950 flex items-center">
-                                <i class="fa-solid fa-user-shield text-amber-600 mr-1.5"></i>
+                            <h4 class="text-xs font-extrabold text-slate-900 flex items-center">
+                                <i class="fa-solid fa-user-shield text-indigo-600 mr-1.5"></i>
                                 已抽班同仁挑選（最多 <span id="drawn-staff-max-count">19</span> 位全組同仁，不列入抽班規則）
                             </h4>
-                            <p class="text-[11px] text-amber-800 mt-0.5">
+                            <p class="text-[11px] text-slate-600 mt-0.5">
                                 勾選「已抽班」的同仁，當日排班/假別不計入抽班超額警戒與抽籤刷除，且該日將標示為已完成抽班（限制其他人不可再預約）。
                             </p>
                         </div>
                         <div class="flex items-center space-x-1.5">
-                            <span id="drawn-staff-selected-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-200/90 text-amber-950">
+                            <span id="drawn-staff-selected-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900">
                                 已選 0 人
                             </span>
-                            <button type="button" onclick="toggleAllDrawnStaff(true)" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 transition">全選</button>
-                            <button type="button" onclick="toggleAllDrawnStaff(false)" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 transition">全清</button>
+                            <button type="button" onclick="toggleAllDrawnStaff(true)" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 transition">全選</button>
+                            <button type="button" onclick="toggleAllDrawnStaff(false)" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 transition">全清</button>
                         </div>
                     </div>
                     <div id="already-drawn-staff-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1"></div>
@@ -695,7 +712,7 @@
                             目前開放預約中
                         </span>
                     </div>
-                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                    <p class="text-[11px] text-slate-600 leading-relaxed">
                         可針對上方勾選的同仁（若未勾選則套用至當日所有已預約同仁）鎖定或解鎖預定假期，或直接關閉整日預約並排除全員規則。
                     </p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
@@ -722,53 +739,138 @@
 
     <!-- 視窗 7：線上抽籤系統 -->
     <div id="lottery-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full p-5 space-y-3 max-h-[94vh] overflow-y-auto border border-slate-200">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-2.5">
                 <div class="flex items-center space-x-2">
                     <i class="fa-solid fa-dice text-rose-600 text-lg"></i>
-                    <h3 id="lottery-modal-title" class="font-bold text-base text-slate-900">線上抽籤系統</h3>
+                    <h3 id="lottery-modal-title" class="font-extrabold text-base text-slate-900">線上抽籤系統</h3>
                 </div>
                 <button onclick="closeLotteryModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             
-            <p id="lottery-modal-desc" class="text-xs text-slate-500 leading-relaxed">
+            <p id="lottery-modal-desc" class="text-[11px] text-slate-600 leading-relaxed">
                 此日期預約人數已超過上限。預約長假期、報備、病假、產假、育嬰假者免抽籤必休（○ 籤），其餘同仁依可抽籤名額抽中 ○ 籤，超過名額者為 × 籤。
             </p>
 
-            <div id="personal-draw-box" class="bg-blue-50 border border-blue-200 p-4 rounded-xl space-y-3">
-                <h4 class="text-xs font-bold text-blue-900 flex items-center"><i class="fa-solid fa-user-check mr-1.5"></i> 個人自行抽籤專區</h4>
-                <div class="flex items-center space-x-3">
-                    <select id="lottery-person-select" class="flex-1 border border-blue-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none"></select>
-                    <button onclick="performPersonalDraw()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-semibold transition shadow-xs flex items-center shrink-0">
-                        <i class="fa-solid fa-hand-pointer mr-1.5"></i> 我要抽籤
-                    </button>
+            <!-- 兩步驟姓名卡片點選＋精簡版橫向深紫色翻牌抽籤專區（一目了然） -->
+            <div id="personal-draw-box" class="bg-slate-50 border border-slate-200 p-3 rounded-2xl space-y-2.5">
+                <!-- 步驟 1：請點選您的姓名 ＋ 已完成抽籤名單呈現 -->
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold flex items-center justify-center shadow-2xs">1</span>
+                            <h4 class="text-xs font-extrabold text-slate-900">請點選您的姓名</h4>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="lottery-drawn-done-pill" class="hidden text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                <i class="fa-solid fa-circle-check mr-1"></i><span id="lottery-drawn-done-text">已抽完籤</span>
+                            </span>
+                            <span id="lottery-pending-count-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
+                                待抽 0 人
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 待抽籤人員姓名卡片網格（抽完後該員卡片立即從此區隱藏） -->
+                    <div id="lottery-name-cards-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+
+                    <!-- 全數抽完籤完成提示 -->
+                    <div id="lottery-all-drawn-banner" class="hidden bg-emerald-50 border border-emerald-300 rounded-xl py-2 px-3 text-center">
+                        <div class="text-xs font-extrabold text-emerald-800 flex items-center justify-center space-x-1.5">
+                            <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
+                            <span>本日期所有待抽籤同仁皆已抽完籤！</span>
+                        </div>
+                    </div>
+
+                    <!-- 已完成抽籤名單即時呈現區（一目了然顯示已抽完籤與免抽人員） -->
+                    <div id="lottery-completed-staff-bar" class="hidden bg-white border border-emerald-200/90 rounded-xl px-2.5 py-2 flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] font-extrabold text-emerald-800 flex items-center shrink-0">
+                            <i class="fa-solid fa-user-check mr-1 text-emerald-600"></i>已完成抽籤：
+                        </span>
+                        <div id="lottery-completed-staff-badges" class="flex flex-wrap items-center gap-1.5"></div>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-200"></div>
+
+                <!-- 步驟 2：精巧緊湊橫向深紫色翻牌抽籤區 -->
+                <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex items-center gap-3 shadow-2xs">
+                    <!-- 左側：迷你深紫色翻牌看板（名字呈現亮黃色） -->
+                    <div class="flip-card-perspective w-[96px] h-[112px] shrink-0 select-none">
+                        <div id="lottery-flip-card-inner" class="flip-card-inner">
+                            <!-- 正面：抽籤待機 / 已選人亮黃字提示 -->
+                            <div class="flip-card-face p-[2px] rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 shadow-md">
+                                <div class="w-full h-full rounded-[10px] bg-gradient-to-br from-[#1b1140] via-[#28165e] to-[#140c33] flex flex-col items-center justify-center px-1.5 text-center relative overflow-hidden">
+                                    <div class="w-7 h-7 rounded-full border-2 border-amber-400/90 bg-amber-400/10 flex items-center justify-center text-amber-400 font-extrabold text-sm shadow-inner mb-1.5">
+                                        ?
+                                    </div>
+                                    <div id="flip-card-front-name" class="text-[11px] font-extrabold text-white tracking-wide leading-tight">
+                                        等待選擇人員
+                                    </div>
+                                    <div id="flip-card-front-sub" class="text-[9px] text-purple-200/80 mt-0.5 hidden">
+                                        準備抽籤
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 背面：翻牌揭曉結果（名字呈現亮黃色） -->
+                            <div class="flip-card-face flip-card-back p-[2px] rounded-xl bg-gradient-to-br from-amber-400 via-purple-500 to-pink-500 shadow-lg">
+                                <div class="w-full h-full rounded-[10px] bg-gradient-to-br from-[#1b1140] via-[#2b1866] to-[#140c33] flex flex-col items-center justify-center px-1.5 text-center space-y-1">
+                                    <span class="text-[9px] font-bold tracking-wider text-purple-200/80">結果揭曉</span>
+                                    <div id="flip-card-back-name" class="text-sm font-black text-yellow-300 tracking-wide drop-shadow-xs leading-tight">
+                                        -
+                                    </div>
+                                    <div id="flip-card-back-result" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500 text-white shadow-2xs">
+                                        ○ 中籤
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右側：步驟 2 標題、目前選擇人員膠囊與執行按鈕 -->
+                    <div class="flex-1 min-w-0 flex flex-col justify-center space-y-2">
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold flex items-center justify-center shadow-2xs shrink-0">2</span>
+                            <h4 class="text-xs font-extrabold text-slate-900">確認身分後進行抽籤</h4>
+                        </div>
+
+                        <div id="lottery-selected-person-badge" class="px-3 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-600 truncate transition">
+                            目前選擇人員：<span id="lottery-selected-person-name" class="text-slate-400 font-extrabold">尚未選擇</span>
+                        </div>
+
+                        <button type="button" id="lottery-flip-draw-btn" onclick="performPersonalDraw()" disabled class="w-full py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center space-x-1.5 bg-slate-200 text-slate-400 cursor-not-allowed">
+                            <i id="lottery-flip-btn-icon" class="fa-solid fa-arrow-pointer"></i>
+                            <span id="lottery-flip-btn-text">請先點選上方姓名</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <div class="flex flex-wrap justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-200 gap-3">
+            <div class="flex flex-wrap justify-between items-center bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200 gap-2">
                 <div>
                     <h4 class="text-xs font-bold text-slate-800">管理員功能</h4>
-                    <p id="lottery-status-text" class="text-[11px] text-slate-500">目前狀態：尚未進行抽籤</p>
+                    <p id="lottery-status-text" class="text-[11px] text-slate-600">目前狀態：尚未進行抽籤</p>
                 </div>
-                <button id="admin-batch-lottery-btn" onclick="performAdminBatchLottery()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-xs font-semibold transition shadow-xs flex items-center">
+                <button id="admin-batch-lottery-btn" onclick="performAdminBatchLottery()" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition shadow-xs flex items-center">
                     <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> 一鍵隨機抽籤
                 </button>
             </div>
 
-            <div id="lottery-results-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+            <div id="lottery-results-list" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
 
             <!-- 抽籤視窗內嵌：未中籤人員立即補預約引導區 -->
-            <div id="lottery-modal-unlucky-box" class="hidden bg-amber-50/90 border border-amber-300 rounded-2xl p-3.5 space-y-2.5">
-                <div class="flex items-center space-x-1.5 text-amber-950 font-extrabold text-xs">
-                    <i class="fa-solid fa-calendar-plus text-amber-600"></i>
+            <div id="lottery-modal-unlucky-box" class="hidden bg-blue-50/80 border border-blue-200 rounded-2xl p-3 space-y-2">
+                <div class="flex items-center space-x-1.5 text-blue-950 font-extrabold text-xs">
+                    <i class="fa-solid fa-calendar-plus text-blue-600"></i>
                     <span>未中籤（×）同仁補預約快捷通道</span>
                 </div>
-                <div id="lottery-modal-unlucky-list" class="space-y-2"></div>
+                <div id="lottery-modal-unlucky-list" class="space-y-1.5"></div>
             </div>
 
             <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
-                <button id="reset-lottery-btn" onclick="resetLotteryForActiveDate()" class="text-xs text-slate-500 hover:text-slate-700 underline">重置抽籤結果</button>
-                <button onclick="closeLotteryModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold">關閉</button>
+                <button id="reset-lottery-btn" onclick="resetLotteryForActiveDate()" class="text-xs text-slate-600 hover:text-slate-800 underline">重置抽籤結果</button>
+                <button onclick="closeLotteryModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-1.5 rounded-xl text-xs font-semibold">關閉</button>
             </div>
         </div>
     </div>
@@ -867,6 +969,9 @@
         let activeTargetStaffId = null;
         let activeSelectedDate = null;
         let activeLotteryDate = null;
+        let selectedLotteryStaffId = null;
+        let isLotteryFlipping = false;
+        let lastDrawnBadgeInfo = null;
         let activeDateMarkDay = null;
         let draftDrawnStaffIds = [];
 
@@ -1449,7 +1554,7 @@
                                <i class="fa-solid fa-calendar-check text-emerald-600 mr-1.5"></i>
                                <span>補預約完成日期：${currentMonth} 月 ${entry.rebookedDay} 日 (${entry.rebookedType})</span>
                            </div>
-                           <div class="text-[11px] text-slate-500">
+                           <div class="text-[11px] text-slate-600">
                                本月目前有效預約日：${entry.allValidLeaves.map(v => `${currentMonth}/${v.day}(${v.type})`).join('、')}
                            </div>
                        </div>`
@@ -1458,7 +1563,7 @@
                                <i class="fa-solid fa-calendar-xmark text-rose-500 mr-1.5"></i>
                                <span>補預約日期：尚未預約其他日期</span>
                            </div>
-                           <div class="text-[11px] text-slate-500">
+                           <div class="text-[11px] text-slate-600">
                                本月目前有效預約日：${entry.allValidLeaves.length > 0 ? entry.allValidLeaves.map(v => `${currentMonth}/${v.day}(${v.type})`).join('、') : '無'}
                            </div>
                        </div>`;
@@ -1473,7 +1578,7 @@
                         <div>
                             <div class="flex items-center space-x-1.5">
                                 <span class="font-extrabold text-sm text-slate-900">${entry.staff.name}</span>
-                                <span class="text-xs text-slate-500">(${entry.staff.role})</span>
+                                <span class="text-xs text-slate-600">(${entry.staff.role})</span>
                             </div>
                             <div class="mt-1 inline-flex items-center text-xs font-bold text-rose-800 bg-rose-100/90 border border-rose-200 px-2 py-0.5 rounded-lg">
                                 原未中籤：${currentMonth}月${entry.lostDay}日 [${entry.lostType}] ×
@@ -1593,11 +1698,11 @@
                 const label = document.createElement('label');
                 label.className = `flex items-center space-x-2 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition select-none ${
                     isChecked
-                        ? 'bg-amber-200/80 border-amber-500 text-amber-950 shadow-2xs'
-                        : 'bg-white hover:bg-amber-100/50 border-amber-200 text-slate-700'
+                        ? 'bg-indigo-100 border-indigo-500 text-indigo-950 shadow-2xs'
+                        : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700'
                 }`;
                 label.innerHTML = `
-                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleDraftDrawnStaff('${staff.id}')" class="rounded text-amber-600 focus:ring-amber-500 cursor-pointer">
+                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleDraftDrawnStaff('${staff.id}')" class="rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer">
                     <span class="truncate">${staff.name} <span class="text-[10px] font-normal text-slate-500">(${staff.role})</span></span>
                 `;
                 grid.appendChild(label);
@@ -1941,7 +2046,7 @@
 
             for (let i = 0; i < startDayOfWeek; i++) {
                 const emptyDiv = document.createElement('div');
-                emptyDiv.className = "bg-slate-50/50 rounded-2xl min-h-[120px] border border-transparent";
+                emptyDiv.className = "bg-slate-100/80 rounded-2xl min-h-[120px] border border-transparent";
                 container.appendChild(emptyDiv);
             }
 
@@ -1976,7 +2081,7 @@
                     badgeHtml = `<span class="block w-full text-center text-[10px] font-bold text-violet-800 bg-violet-100 border border-violet-200 px-1.5 py-0.5 rounded-md leading-tight whitespace-normal">🔒 ${drawnInfo}</span>`;
                     footerStatusText = '已完成抽班(不可預班)';
                 } else if (count === quota) {
-                    bgClass = "bg-amber-50/60 border-amber-300";
+                    bgClass = "bg-amber-50/80 border-amber-300";
                     badgeHtml = `<span class="block w-full text-center text-[10px] font-semibold text-amber-800 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-md leading-tight whitespace-normal">已達上限 (${count}/${quota}人)</span>`;
                 } else if (count > 0) {
                     const remainingQuota = Math.max(0, quota - count);
@@ -1985,11 +2090,11 @@
                 }
 
                 if (activeRebookContext && !isLocked && !isDrawnDone && count < quota) {
-                    bgClass += " ring-2 ring-amber-400/80";
+                    bgClass += " ring-2 ring-blue-400/80";
                 }
 
                 const cell = document.createElement('div');
-                cell.className = `${bgClass} rounded-2xl p-2.5 border border-slate-200 shadow-xs flex flex-col justify-between min-h-[140px] min-w-0 overflow-hidden transition cursor-pointer relative group`;
+                cell.className = `${bgClass} rounded-2xl p-2.5 border border-slate-200 shadow-2xs flex flex-col justify-between min-h-[140px] min-w-0 overflow-hidden transition cursor-pointer relative group`;
                 cell.onclick = () => handleDayBookingAttempt(day, currentUser);
 
                 let bookingsHtml = '';
@@ -1999,11 +2104,11 @@
                     if (drawRes === '×') {
                         bookingsHtml += `<div class="text-[11px] font-medium text-slate-400 line-through bg-slate-100/80 px-1.5 py-0.5 rounded border border-slate-200 truncate mt-1">${b.staff.name}(${b.type})${lockIcon} <span class="text-[9px] text-rose-600 font-bold no-underline inline-block">[×未中籤]</span></div>`;
                     } else if (b.exempt) {
-                        bookingsHtml += `<div class="text-[11px] font-medium text-slate-700 bg-white/80 px-1.5 py-0.5 rounded border border-slate-200 truncate mt-1">${b.staff.name}(${b.type})${lockIcon} <span class="text-[9px] text-emerald-700 font-bold">[免抽○]</span></div>`;
+                        bookingsHtml += `<div class="text-[11px] font-medium text-slate-700 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-200 truncate mt-1">${b.staff.name}(${b.type})${lockIcon} <span class="text-[9px] text-emerald-700 font-bold">[免抽○]</span></div>`;
                     } else if (drawRes === '○') {
                         bookingsHtml += `<div class="text-[11px] font-medium text-slate-700 bg-emerald-50/90 px-1.5 py-0.5 rounded border border-emerald-200 truncate mt-1">${b.staff.name}(${b.type})${lockIcon} <span class="text-[9px] text-emerald-700 font-bold">[○中籤]</span></div>`;
                     } else {
-                        bookingsHtml += `<div class="text-[11px] font-medium text-slate-700 bg-white/80 px-1.5 py-0.5 rounded border border-slate-200 truncate mt-1">${b.staff.name}(${b.type})${lockIcon}</div>`;
+                        bookingsHtml += `<div class="text-[11px] font-medium text-slate-700 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-200 truncate mt-1">${b.staff.name}(${b.type})${lockIcon}</div>`;
                     }
                 });
 
@@ -2018,17 +2123,17 @@
                 });
 
                 const markBadgeHtml = markText
-                    ? `<span onclick="openDateMarkModal(${day}, event)" title="點選編輯日期標記" class="text-[10px] font-extrabold text-purple-800 bg-purple-100 border border-purple-200 px-1.5 py-0.5 rounded-md hover:bg-purple-200 transition truncate max-w-[68px]">${markText}</span>`
+                    ? `<span onclick="openDateMarkModal(${day}, event)" title="點選編輯日期標記" class="text-[10px] font-extrabold text-purple-700 bg-purple-100 border border-purple-200 px-1.5 py-0.5 rounded-md hover:bg-purple-200 transition truncate max-w-[68px]">${markText}</span>`
                     : `<button type="button" onclick="openDateMarkModal(${day}, event)" title="設定日期標記 / 已抽班" class="opacity-0 group-hover:opacity-100 text-[10px] text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-1.5 py-0.5 rounded transition shrink-0"><i class="fa-solid fa-tag"></i></button>`;
 
                 cell.innerHTML = `
                     <div class="space-y-1.5 min-w-0">
                         <div class="flex justify-between items-center gap-1 min-w-0">
                             <div class="flex items-center space-x-1 min-w-0 overflow-hidden">
-                                <span class="text-sm font-bold shrink-0 ${isWeekend ? 'text-red-500' : (isDrawnDone ? 'text-violet-900' : 'text-slate-800')}">${day}</span>
+                                <span class="text-sm font-extrabold shrink-0 ${isWeekend ? 'text-red-500' : (isDrawnDone ? 'text-violet-900' : 'text-slate-800')}">${day}</span>
                                 ${markBadgeHtml}
                             </div>
-                            <span class="text-[10px] font-bold text-slate-500 whitespace-nowrap shrink-0">${count}/${quota}人</span>
+                            <span class="text-[10px] font-bold text-slate-600 whitespace-nowrap shrink-0">${count}/${quota}人</span>
                         </div>
                         <div class="w-full min-w-0">
                             ${badgeHtml}
@@ -2037,7 +2142,7 @@
                     <div class="space-y-1 my-1.5 overflow-y-auto max-h-[68px] min-w-0">
                         ${bookingsHtml || '<div class="text-[11px] text-slate-400 italic mt-1">點擊設定</div>'}
                     </div>
-                    <div class="text-[10px] ${isDrawnDone ? 'text-violet-700 font-bold' : 'text-slate-400'} flex justify-between items-center pt-1 border-t border-slate-100 min-w-0 gap-1">
+                    <div class="text-[10px] ${isDrawnDone ? 'text-violet-700 font-bold' : 'text-slate-500'} flex justify-between items-center pt-1 border-t border-slate-100 min-w-0 gap-1">
                         <span class="truncate">${footerStatusText}</span>
                         <i class="fa-solid fa-chevron-right text-[9px] shrink-0"></i>
                     </div>
@@ -2150,7 +2255,7 @@
 
                 const btn = document.createElement('button');
                 if (isDisabledWeekendV) {
-                    btn.className = `py-2.5 px-3 rounded-xl text-xs font-bold text-slate-400 bg-slate-200 border border-slate-300 cursor-not-allowed opacity-60 flex items-center justify-center space-x-1`;
+                    btn.className = `py-2.5 px-3 rounded-xl text-xs font-bold text-slate-400 bg-stone-200 border border-stone-300 cursor-not-allowed opacity-60 flex items-center justify-center space-x-1`;
                     btn.innerHTML = `<i class="fa-solid fa-ban mr-1"></i> ${leave.name} (假日禁v)`;
                     btn.onclick = () => {
                         showToast("【預班規則提醒】\n假日（星期六或星期日）不可預約特休 v，請選擇其他假別！", "warning");
@@ -2832,7 +2937,7 @@
                 const isExempt = !!exemptDict[staff.id];
                 const isZero = bookedLeaveCount === 0 && !isExempt;
                 const card = document.createElement('div');
-                card.className = `p-4 rounded-2xl border transition flex flex-col justify-between space-y-3 ${isExempt ? 'bg-slate-100/90 border-slate-300 opacity-90' : (isZero ? 'bg-rose-50/80 border-rose-300 shadow-xs' : 'bg-slate-50 border-slate-200')}`;
+                card.className = `p-4 rounded-2xl border transition flex flex-col justify-between space-y-3 ${isExempt ? 'bg-slate-100 border-slate-300 opacity-90' : (isZero ? 'bg-rose-50/80 border-rose-300 shadow-2xs' : 'bg-white border-slate-200')}`;
 
                 let statusBadge = `<span class="text-xs font-bold px-2.5 py-1 rounded-xl bg-blue-100 text-blue-700">已登記 ${bookedLeaveCount} 天</span>`;
                 if (isExempt) {
@@ -2849,18 +2954,18 @@
                 }
 
                 const shiftRowHtml = shiftDetails.length > 0
-                    ? `<div class="pt-1.5 mt-1.5 border-t border-slate-200/70">
+                    ? `<div class="pt-1.5 mt-1.5 border-t border-slate-200/80">
                            <span class="font-semibold text-indigo-700"><i class="fa-solid fa-briefcase-clock mr-1 text-[10px]"></i>預訂班別 (${shiftDetails.length}筆)：</span>
                            <span class="text-indigo-900 font-semibold break-words">${shiftDetails.join(', ')}</span>
                        </div>`
-                    : `<div class="pt-1.5 mt-1.5 border-t border-slate-200/70 text-slate-400">
+                    : `<div class="pt-1.5 mt-1.5 border-t border-slate-200/80 text-slate-400">
                            <span class="font-semibold">預訂班別：</span><span>無</span>
                        </div>`;
 
                 card.innerHTML = `
                     <div class="flex justify-between items-start">
                         <div>
-                            <h4 class="font-bold text-sm text-slate-900">${staff.name}</h4>
+                            <h4 class="font-extrabold text-sm text-slate-900">${staff.name}</h4>
                             <span class="text-[11px] text-slate-500">${staff.role}</span>
                         </div>
                         <div class="flex flex-col items-end space-y-1.5">
@@ -2870,7 +2975,7 @@
                             </button>
                         </div>
                     </div>
-                    <div class="text-xs text-slate-600 max-h-28 overflow-y-auto pr-1.5 leading-relaxed bg-white/80 p-2.5 rounded-xl border border-slate-200/70">
+                    <div class="text-xs text-slate-700 max-h-28 overflow-y-auto pr-1.5 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
                         <div>
                             <span class="font-semibold text-slate-700"><i class="fa-solid fa-umbrella-beach mr-1 text-[10px] text-blue-600"></i>預約假期：</span>
                             <span class="break-words">${leaveText}</span>
@@ -2949,7 +3054,7 @@
 
             table.innerHTML = '';
 
-            let trHead1 = `<tr class="bg-slate-100 text-slate-700 border-b border-slate-200"><th class="p-2 border-r border-slate-200 font-bold sticky left-0 bg-slate-100 z-10 align-middle">人員 / 日期</th>`;
+            let trHead1 = `<tr class="bg-slate-100 text-slate-800 border-b border-slate-200"><th class="p-2 border-r border-slate-200 font-extrabold sticky left-0 bg-slate-100 z-10 align-middle">人員 / 日期</th>`;
             for (let d = 1; d <= totalDays; d++) {
                 const dow = getDayOfWeek(d);
                 const markText = getDateMarkText(d);
@@ -2957,7 +3062,7 @@
                 const isDayLocked = isDayLockedForRules(d);
                 const isDrawnDone = isDayDrawnCompleted(d);
                 const markPill = markText
-                    ? `<div class="text-[9px] font-extrabold text-purple-800 bg-purple-100 border border-purple-200 rounded px-1 mb-0.5 truncate max-w-[54px] mx-auto">${markText}</div>`
+                    ? `<div class="text-[9px] font-extrabold text-purple-700 bg-purple-100 border border-purple-200 rounded px-1 mb-0.5 truncate max-w-[54px] mx-auto">${markText}</div>`
                     : '';
                 const lockTag = isDayLocked
                     ? `<div class="text-[9px] font-bold text-slate-600 bg-slate-200 rounded px-1 mb-0.5">已鎖班</div>`
@@ -2965,12 +3070,12 @@
                 const drawnDot = drawnCount > 0
                     ? `<span class="inline-block w-1.5 h-1.5 rounded-full bg-violet-600 ml-0.5 align-middle" title="已設定 ${drawnCount} 位已抽班"></span>`
                     : '';
-                const thBg = isDayLocked ? 'bg-slate-200/60' : (isDrawnDone ? 'bg-violet-100/70' : '');
+                const thBg = isDayLocked ? 'bg-slate-200/70' : (isDrawnDone ? 'bg-violet-100/70' : '');
                 trHead1 += `<th onclick="openDateMarkModal(${d}, event)" title="點選開啟 ${currentMonth}/${d} 日期標記維護選單${isDayLocked ? '（已鎖班：該日排除所有預班規則）' : (isDrawnDone ? '（已完成抽班程序：不可再提供預班）' : '')}" class="p-1.5 border-r border-slate-200 cursor-pointer hover:bg-indigo-100/80 transition align-bottom ${thBg} ${dow===0||dow===6?'text-red-500 font-bold':''}">${markPill}${lockTag}<div>${d}${drawnDot}</div></th>`;
             }
             trHead1 += `</tr>`;
 
-            let trHead2 = `<tr class="bg-slate-50 text-slate-500 border-b border-slate-200 text-[11px]"><th class="p-1.5 border-r border-slate-200 sticky left-0 bg-slate-50 z-10">星期（點選標記）</th>`;
+            let trHead2 = `<tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-[11px]"><th class="p-1.5 border-r border-slate-200 sticky left-0 bg-slate-50 z-10">星期（點選標記）</th>`;
             for (let d = 1; d <= totalDays; d++) {
                 const dow = getDayOfWeek(d);
                 const dowChars = ["日","一","二","三","四","五","六"];
@@ -2988,15 +3093,15 @@
                 const isCurrentSelf = staff.id === currentUser;
                 const rowBgClass = isCurrentSelf
                     ? 'bg-emerald-50/75 hover:bg-emerald-100/70'
-                    : 'hover:bg-slate-50/50';
+                    : 'hover:bg-slate-50';
                 const stickyCellClass = isCurrentSelf
                     ? 'bg-emerald-100 text-emerald-950 border-r-2 border-emerald-400 shadow-2xs'
                     : 'bg-white text-slate-800 border-r border-slate-200';
                 const selfBadgeHtml = isCurrentSelf
-                    ? `<span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-600 text-white shadow-2xs">本人</span>`
+                    ? `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-700 text-white shadow-2xs">本人</span>`
                     : '';
 
-                bodyHtml += `<tr class="border-b border-slate-100 ${rowBgClass}"><td class="p-2 font-bold sticky left-0 z-10 text-left pl-3 whitespace-nowrap ${stickyCellClass}">${staff.name} <span class="text-[10px] ${isCurrentSelf ? 'text-emerald-800 font-semibold' : 'text-slate-400 font-normal'}">(${staff.role})</span>${selfBadgeHtml}</td>`;
+                bodyHtml += `<tr class="border-b border-slate-100 ${rowBgClass}"><td class="p-2 font-bold sticky left-0 z-10 text-left pl-3 whitespace-nowrap ${stickyCellClass}">${staff.name} <span class="text-[10px] ${isCurrentSelf ? 'text-emerald-800 font-semibold' : 'text-slate-500 font-normal'}">(${staff.role})</span>${selfBadgeHtml}</td>`;
                 for (let d = 1; d <= totalDays; d++) {
                     const key = `${staff.id}_${d}`;
                     const rawVal = reservations[key] ? normalizeLeaveCode(reservations[key].type) : '-';
@@ -3046,7 +3151,7 @@
 
                     const drawnIcon = isDrawnExempt ? `<span class="text-[9px] text-violet-700 font-extrabold ml-0.5" title="已抽班（免抽班規則）">★</span>` : '';
                     const lockHtml = isCellLocked ? `<i class="fa-solid fa-lock text-[9px] text-amber-600 ml-0.5" title="主管已鎖定此格"></i>` : '';
-                    bodyHtml += `<td class="p-1.5 border-r border-slate-200 cursor-pointer hover:bg-blue-50 font-medium whitespace-nowrap ${cellStyle}" onclick="matrixCellClick('${staff.id}', ${d})">${displayVal}${drawnIcon}${lockHtml}</td>`;
+                    bodyHtml += `<td class="p-1.5 border-r border-slate-100 cursor-pointer hover:bg-blue-50 font-medium whitespace-nowrap ${cellStyle}" onclick="matrixCellClick('${staff.id}', ${d})">${displayVal}${drawnIcon}${lockHtml}</td>`;
                 }
                 bodyHtml += `</tr>`;
             });
@@ -3159,8 +3264,8 @@
                 const btnColor = state.isLotteryCompleted ? 'bg-violet-600 hover:bg-violet-700' : 'bg-rose-600 hover:bg-rose-700';
 
                 detailsHtml += `
-                    <div class="flex flex-wrap items-center justify-between bg-white/70 px-3 py-2 rounded-xl border border-rose-200 mt-2 gap-2">
-                        <div class="text-xs text-rose-800">
+                    <div class="flex flex-wrap items-center justify-between bg-white/85 px-3 py-2 rounded-xl border border-rose-200 mt-2 gap-2">
+                        <div class="text-xs text-rose-900">
                             <span class="font-bold">${currentYear}年${currentMonth}月 ${day}日</span>
                             (預約 ${state.count} 人 / 准許名額 ${state.quota} 人) 
                             ➔ 名單：<span class="font-bold">${names.join('、')}</span>
@@ -3190,6 +3295,10 @@
 
         function openLotteryModal(day) {
             activeLotteryDate = day || 1;
+            selectedLotteryStaffId = null;
+            isLotteryFlipping = false;
+            lastDrawnBadgeInfo = null;
+
             const state = evaluateDayLotteryState(activeLotteryDate);
 
             document.getElementById('lottery-modal-title').textContent = `${currentYear} 年 ${currentMonth} 月 ${activeLotteryDate} 日 - 線上抽籤系統`;
@@ -3202,25 +3311,7 @@
             const batchBtn = document.getElementById('admin-batch-lottery-btn');
             if (batchBtn) batchBtn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> 一鍵隨機抽籤(取${state.maxDrawWinners}人)`;
 
-            const sel = document.getElementById('lottery-person-select');
-            if (sel) {
-                sel.innerHTML = '';
-                const availableList = state.undrawnList;
-                if (availableList.length === 0) {
-                    const opt = document.createElement('option');
-                    opt.value = "";
-                    opt.textContent = "目前無待抽籤同仁（免抽籤假別已自動給 ○ 籤）";
-                    sel.appendChild(opt);
-                } else {
-                    availableList.forEach(b => {
-                        const opt = document.createElement('option');
-                        opt.value = b.staff.id;
-                        opt.textContent = `${b.staff.name} (${b.staff.role}) - ${b.type}`;
-                        sel.appendChild(opt);
-                    });
-                }
-            }
-
+            renderLotteryTwoStepBoard(state);
             renderLotteryResultsList();
             updateSupervisorActionButtons();
             document.getElementById('lottery-modal').classList.remove('hidden');
@@ -3229,92 +3320,174 @@
         function closeLotteryModal() {
             document.getElementById('lottery-modal').classList.add('hidden');
             activeLotteryDate = null;
+            selectedLotteryStaffId = null;
+            isLotteryFlipping = false;
+            lastDrawnBadgeInfo = null;
         }
 
-        function renderLotteryResultsList() {
-            const listEl = document.getElementById('lottery-results-list');
-            const unluckyBox = document.getElementById('lottery-modal-unlucky-box');
-            const unluckyListEl = document.getElementById('lottery-modal-unlucky-list');
-            if (!listEl || !activeLotteryDate) return;
-            listEl.innerHTML = '';
-
+        function selectLotteryStaffCard(staffId) {
+            if (isLotteryFlipping || !activeLotteryDate) return;
             const state = evaluateDayLotteryState(activeLotteryDate);
-            if (state.bookings.length === 0) {
-                listEl.innerHTML = `<div class="text-xs text-slate-400 italic text-center py-3">當日尚無預約紀錄。</div>`;
-                if (unluckyBox) unluckyBox.classList.add('hidden');
-                return;
+            if (!state.undrawnList.some(b => b.staff.id === staffId)) return;
+
+            selectedLotteryStaffId = (selectedLotteryStaffId === staffId) ? null : staffId;
+            renderLotteryTwoStepBoard(state);
+        }
+
+        function renderLotteryTwoStepBoard(stateObj) {
+            if (!activeLotteryDate) return;
+            const state = stateObj || evaluateDayLotteryState(activeLotteryDate);
+            const gridEl = document.getElementById('lottery-name-cards-grid');
+            const allDoneBanner = document.getElementById('lottery-all-drawn-banner');
+            const pendingPill = document.getElementById('lottery-pending-count-pill');
+            const donePill = document.getElementById('lottery-drawn-done-pill');
+            const donePillText = document.getElementById('lottery-drawn-done-text');
+            const completedBar = document.getElementById('lottery-completed-staff-bar');
+            const completedBadgesEl = document.getElementById('lottery-completed-staff-badges');
+
+            if (selectedLotteryStaffId && !state.undrawnList.some(b => b.staff.id === selectedLotteryStaffId)) {
+                selectedLotteryStaffId = null;
             }
 
-            const dayUnluckyEntries = getUnluckyTrackingEntries().filter(e => e.lostDay === activeLotteryDate);
+            if (pendingPill) {
+                pendingPill.textContent = `待抽 ${state.undrawnList.length} 人`;
+            }
 
-            state.bookings.forEach(b => {
-                const res = state.finalResults[b.staff.id];
-                const isWin = res === '○';
-                const isUndecided = res === undefined;
+            const completedNonExempt = state.nonExemptBookings.filter(b => state.finalResults[b.staff.id] !== undefined);
+            const completedAllList = [
+                ...state.exemptBookings.map(b => ({ staff: b.staff, res: state.finalResults[b.staff.id] || '○', isExempt: true })),
+                ...completedNonExempt.map(b => ({ staff: b.staff, res: state.finalResults[b.staff.id], isExempt: false }))
+            ];
 
-                const row = document.createElement('div');
-                row.className = `flex justify-between items-center p-2.5 rounded-xl border text-xs ${
-                    isWin
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                        : (isUndecided ? 'bg-slate-50 border-slate-200 text-slate-700' : 'bg-rose-50 border-rose-200 text-rose-900')
-                }`;
-
-                let badgeHtml = '';
-                if (isWin) {
-                    const label = b.exempt ? '○ 必休(免抽)' : '○ 中籤';
-                    badgeHtml = `<span class="font-bold px-2.5 py-1 rounded-lg bg-emerald-600 text-white">${label}</span>`;
-                } else if (isUndecided) {
-                    badgeHtml = `<span class="font-bold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-600">待抽籤</span>`;
+            if (donePill && donePillText) {
+                if (lastDrawnBadgeInfo) {
+                    donePill.classList.remove('hidden');
+                    donePillText.textContent = `${lastDrawnBadgeInfo.name} 已抽完籤`;
+                } else if (completedNonExempt.length > 0) {
+                    donePill.classList.remove('hidden');
+                    donePillText.textContent = `已完成 ${completedNonExempt.length} 人（已抽完籤）`;
                 } else {
-                    badgeHtml = `<span class="font-bold px-2.5 py-1 rounded-lg bg-rose-600 text-white">× 未中籤</span>`;
+                    donePill.classList.add('hidden');
                 }
+            }
 
-                row.innerHTML = `
-                    <div>
-                        <span class="font-bold">${b.staff.name} (${b.staff.role})</span>
-                        <span class="text-[11px] text-slate-500 ml-1.5">[${b.type}]</span>
-                    </div>
-                    ${badgeHtml}
-                `;
-                listEl.appendChild(row);
-            });
-
-            if (unluckyBox && unluckyListEl) {
-                if (dayUnluckyEntries.length === 0) {
-                    unluckyBox.classList.add('hidden');
-                    unluckyListEl.innerHTML = '';
+            if (completedBar && completedBadgesEl) {
+                if (completedAllList.length > 0) {
+                    completedBar.classList.remove('hidden');
+                    completedBadgesEl.innerHTML = completedAllList.map(item => {
+                        if (item.isExempt) {
+                            return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">${item.staff.name}(免抽○)</span>`;
+                        }
+                        if (item.res === '○') {
+                            return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300">${item.staff.name} · ○中籤</span>`;
+                        }
+                        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-200">${item.staff.name} · ×未中籤</span>`;
+                    }).join('');
                 } else {
-                    unluckyBox.classList.remove('hidden');
-                    unluckyListEl.innerHTML = '';
-                    dayUnluckyEntries.forEach(entry => {
-                        const itemDiv = document.createElement('div');
-                        itemDiv.className = 'bg-white border border-amber-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs';
-                        const statusText = entry.rebookedDay
-                            ? `<span class="text-emerald-700 font-extrabold">已補預約：${currentMonth}月${entry.rebookedDay}日 (${entry.rebookedType})</span>`
-                            : `<span class="text-rose-600 font-bold">尚未補預約其他日期</span>`;
-                        itemDiv.innerHTML = `
-                            <div>
-                                <div class="font-bold text-slate-900">${entry.staff.name} (${entry.staff.role})</div>
-                                <div class="text-[11px] mt-0.5">${statusText}</div>
+                    completedBar.classList.add('hidden');
+                    completedBadgesEl.innerHTML = '';
+                }
+            }
+
+            if (gridEl) {
+                gridEl.innerHTML = '';
+                if (state.undrawnList.length === 0) {
+                    gridEl.classList.add('hidden');
+                    if (allDoneBanner) allDoneBanner.classList.remove('hidden');
+                } else {
+                    gridEl.classList.remove('hidden');
+                    if (allDoneBanner) allDoneBanner.classList.add('hidden');
+
+                    state.undrawnList.forEach(b => {
+                        const isSelected = selectedLotteryStaffId === b.staff.id;
+                        const cardBtn = document.createElement('button');
+                        cardBtn.type = 'button';
+                        cardBtn.onclick = () => selectLotteryStaffCard(b.staff.id);
+                        cardBtn.className = isSelected
+                            ? 'rounded-xl border-2 border-indigo-600 bg-indigo-50/90 px-2.5 py-2 text-center shadow-sm transition transform -translate-y-0.5 cursor-pointer'
+                            : 'rounded-xl border border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/30 px-2.5 py-2 text-center shadow-2xs transition cursor-pointer';
+
+                        cardBtn.innerHTML = `
+                            <div class="text-xs sm:text-sm font-extrabold ${isSelected ? 'text-indigo-900' : 'text-slate-800'} truncate">${b.staff.name}</div>
+                            <div class="text-[10px] font-semibold mt-0.5 ${isSelected ? 'text-indigo-600' : 'text-slate-400'}">
+                                ${isSelected ? '✓ 已選擇' : '點擊選擇'}
                             </div>
-                            <button type="button" onclick="startRebookForStaff('${entry.staff.id}', ${entry.lostDay})" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-2xs flex items-center shrink-0">
-                                <i class="fa-solid fa-calendar-plus mr-1"></i> 再去預約其他日期
-                            </button>
                         `;
-                        unluckyListEl.appendChild(itemDiv);
+                        gridEl.appendChild(cardBtn);
                     });
+                }
+            }
+
+            const selPersonBadge = document.getElementById('lottery-selected-person-badge');
+            const selPersonName = document.getElementById('lottery-selected-person-name');
+            const flipInner = document.getElementById('lottery-flip-card-inner');
+            const frontNameEl = document.getElementById('flip-card-front-name');
+            const frontSubEl = document.getElementById('flip-card-front-sub');
+            const drawBtn = document.getElementById('lottery-flip-draw-btn');
+            const drawBtnIcon = document.getElementById('lottery-flip-btn-icon');
+            const drawBtnText = document.getElementById('lottery-flip-btn-text');
+
+            if (!isLotteryFlipping && flipInner) {
+                flipInner.classList.remove('is-flipped');
+            }
+
+            const selectedBooking = selectedLotteryStaffId
+                ? state.undrawnList.find(b => b.staff.id === selectedLotteryStaffId)
+                : null;
+
+            if (selectedBooking) {
+                if (selPersonBadge) {
+                    selPersonBadge.className = 'px-3 py-1 rounded-lg border border-indigo-300 bg-indigo-50 text-[11px] font-bold text-indigo-900 truncate transition shadow-2xs';
+                }
+                if (selPersonName) {
+                    selPersonName.className = 'text-indigo-700 font-extrabold';
+                    selPersonName.textContent = `${selectedBooking.staff.name} (${selectedBooking.staff.role})`;
+                }
+                if (frontNameEl) {
+                    frontNameEl.className = 'text-sm font-black text-yellow-300 tracking-wide drop-shadow-xs leading-tight';
+                    frontNameEl.textContent = selectedBooking.staff.name;
+                }
+                if (frontSubEl) {
+                    frontSubEl.classList.remove('hidden');
+                    frontSubEl.textContent = '準備抽籤';
+                }
+                if (drawBtn && !isLotteryFlipping) {
+                    drawBtn.disabled = false;
+                    drawBtn.className = 'w-full py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center space-x-1.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-700 hover:to-pink-700 text-white shadow-md cursor-pointer';
+                    if (drawBtnIcon) drawBtnIcon.className = 'fa-solid fa-wand-magic-sparkles';
+                    if (drawBtnText) drawBtnText.textContent = '確認身分並開始翻牌';
+                }
+            } else {
+                if (selPersonBadge) {
+                    selPersonBadge.className = 'px-3 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-600 truncate transition';
+                }
+                if (selPersonName) {
+                    selPersonName.className = 'text-slate-400 font-extrabold';
+                    selPersonName.textContent = state.undrawnList.length === 0 ? '已全數抽完籤' : '尚未選擇';
+                }
+                if (frontNameEl && !isLotteryFlipping) {
+                    frontNameEl.className = 'text-[11px] font-extrabold text-white tracking-wide leading-tight';
+                    frontNameEl.textContent = state.undrawnList.length === 0 ? '已全數抽完籤' : '等待選擇人員';
+                }
+                if (frontSubEl && !isLotteryFlipping) {
+                    frontSubEl.classList.add('hidden');
+                }
+                if (drawBtn && !isLotteryFlipping) {
+                    drawBtn.disabled = true;
+                    drawBtn.className = 'w-full py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center space-x-1.5 bg-slate-200 text-slate-400 cursor-not-allowed';
+                    if (drawBtnIcon) drawBtnIcon.className = 'fa-solid fa-arrow-pointer';
+                    if (drawBtnText) drawBtnText.textContent = state.undrawnList.length === 0 ? '已完成本輪抽籤' : '請先點選上方姓名';
                 }
             }
         }
 
         function performPersonalDraw() {
-            if (!activeLotteryDate) return;
-            const select = document.getElementById('lottery-person-select');
-            if (!select || !select.value) {
-                showToast("目前沒有可進行個人抽籤的同仁！", "warning");
+            if (!activeLotteryDate || isLotteryFlipping) return;
+            if (!selectedLotteryStaffId) {
+                showToast("請先在上方步驟 ① 點選您的姓名卡片！", "warning");
                 return;
             }
-            const staffId = select.value;
+            const staffId = selectedLotteryStaffId;
             const state = evaluateDayLotteryState(activeLotteryDate);
 
             if (!state.needsLottery) {
@@ -3349,22 +3522,152 @@
                     : (Math.random() < (remainingWinners / remainingPoolCount) ? '○' : '×');
             }
 
-            lotteryRecords[lotKey][staffId] = result;
+            isLotteryFlipping = true;
+            const drawBtn = document.getElementById('lottery-flip-draw-btn');
+            const drawBtnText = document.getElementById('lottery-flip-btn-text');
+            if (drawBtn) {
+                drawBtn.disabled = true;
+                drawBtn.className = 'w-full py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center space-x-1.5 bg-purple-700 text-yellow-200 cursor-wait shadow-md';
+            }
+            if (drawBtnText) drawBtnText.textContent = '翻牌抽籤揭曉中…';
 
-            const updatedState = evaluateDayLotteryState(activeLotteryDate);
-            updatedState.nonExemptBookings.forEach(b => {
-                const autoRes = updatedState.finalResults[b.staff.id];
-                if (autoRes && lotteryRecords[lotKey][b.staff.id] === undefined) {
-                    lotteryRecords[lotKey][b.staff.id] = autoRes;
+            const backNameEl = document.getElementById('flip-card-back-name');
+            const backResEl = document.getElementById('flip-card-back-result');
+            const flipInner = document.getElementById('lottery-flip-card-inner');
+
+            if (backNameEl) backNameEl.textContent = targetBooking.staff.name;
+            if (backResEl) {
+                if (result === '○') {
+                    backResEl.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500 text-white shadow-2xs';
+                    backResEl.textContent = '○ 恭喜中籤';
+                } else {
+                    backResEl.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white shadow-2xs';
+                    backResEl.textContent = '× 未中籤';
                 }
+            }
+            if (flipInner) flipInner.classList.add('is-flipped');
+
+            const drawnDate = activeLotteryDate;
+            setTimeout(() => {
+                if (activeLotteryDate !== drawnDate) return;
+
+                lotteryRecords[lotKey][staffId] = result;
+
+                const updatedState = evaluateDayLotteryState(drawnDate);
+                updatedState.nonExemptBookings.forEach(b => {
+                    const autoRes = updatedState.finalResults[b.staff.id];
+                    if (autoRes && lotteryRecords[lotKey][b.staff.id] === undefined) {
+                        lotteryRecords[lotKey][b.staff.id] = autoRes;
+                    }
+                });
+
+                lastDrawnBadgeInfo = { id: staffId, name: targetBooking.staff.name, result };
+                selectedLotteryStaffId = null;
+                isLotteryFlipping = false;
+
+                saveActiveMonthData();
+
+                const finalState = evaluateDayLotteryState(drawnDate);
+                const statusEl = document.getElementById('lottery-status-text');
+                if (statusEl) {
+                    statusEl.textContent = `目前狀態：已產生 ${finalState.totalCircleCount} / ${finalState.quota} 個 ○ 籤（需抽籤者剩餘 ${finalState.undrawnList.length} 人）`;
+                }
+
+                renderLotteryTwoStepBoard(finalState);
+                renderLotteryResultsList();
+                renderCalendar();
+                renderUnluckyTrackingBoard();
+                renderStaffSummaryDashboard();
+                renderScheduleMatrix();
+
+                showToast(
+                    result === '○'
+                        ? `🎉 【${targetBooking.staff.name}】抽中「○ 籤」，已完成抽籤並從待抽區隱藏！`
+                        : `【${targetBooking.staff.name}】抽中「× 未中籤」（已抽完籤），可透過下方補預約快捷通道改選其他日期。`,
+                    result === '○' ? 'success' : 'info'
+                );
+            }, 1050);
+        }
+
+        function renderLotteryResultsList() {
+            const listEl = document.getElementById('lottery-results-list');
+            const unluckyBox = document.getElementById('lottery-modal-unlucky-box');
+            const unluckyListEl = document.getElementById('lottery-modal-unlucky-list');
+            if (!listEl || !activeLotteryDate) return;
+
+            const state = evaluateDayLotteryState(activeLotteryDate);
+            listEl.innerHTML = '';
+
+            if (state.bookings.length === 0) {
+                listEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-4 italic">當日尚無預約名單</div>`;
+                if (unluckyBox) unluckyBox.classList.add('hidden');
+                return;
+            }
+
+            const losersForDay = [];
+            state.bookings.forEach(b => {
+                const res = state.finalResults[b.staff.id];
+                const row = document.createElement('div');
+                let rowClass = 'bg-slate-50 border-slate-200';
+                let badgeHtml = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-800 border border-amber-300">待抽籤</span>`;
+
+                if (b.exempt) {
+                    rowClass = 'bg-emerald-50/80 border-emerald-200';
+                    badgeHtml = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white">○ 免抽必休</span>`;
+                } else if (res === '○') {
+                    rowClass = 'bg-emerald-50/80 border-emerald-200';
+                    badgeHtml = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white">○ 中籤</span>`;
+                } else if (res === '×') {
+                    rowClass = 'bg-rose-50/80 border-rose-200';
+                    badgeHtml = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg bg-rose-600 text-white">× 未中籤</span>`;
+                    losersForDay.push(b);
+                }
+
+                row.className = `flex items-center justify-between px-3 py-2 rounded-xl border text-xs ${rowClass}`;
+                row.innerHTML = `
+                    <div class="flex items-center space-x-1.5 min-w-0">
+                        <span class="font-extrabold text-slate-900 truncate">${b.staff.name}</span>
+                        <span class="text-[11px] text-slate-600">(${b.staff.role})</span>
+                        <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${b.type}</span>
+                    </div>
+                    ${badgeHtml}
+                `;
+                listEl.appendChild(row);
             });
 
-            saveActiveMonthData();
-            openLotteryModal(activeLotteryDate);
-            renderCalendar();
-            renderUnluckyTrackingBoard();
-            renderStaffSummaryDashboard();
-            renderScheduleMatrix();
+            if (unluckyBox && unluckyListEl) {
+                if (losersForDay.length === 0) {
+                    unluckyBox.classList.add('hidden');
+                    unluckyListEl.innerHTML = '';
+                } else {
+                    unluckyBox.classList.remove('hidden');
+                    unluckyListEl.innerHTML = '';
+                    losersForDay.forEach(b => {
+                        const pairKey = `${b.staff.id}_${activeLotteryDate}`;
+                        const validLeaves = getStaffValidLeaveDays(b.staff.id, activeLotteryDate);
+                        const mappedDay = Number(rebookMap[pairKey]) || null;
+                        const matchedRebook = mappedDay ? validLeaves.find(v => v.day === mappedDay) : null;
+
+                        const item = document.createElement('div');
+                        item.className = 'flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-blue-200 text-xs';
+                        const statusText = matchedRebook
+                            ? `<span class="text-emerald-700 font-bold">已補預約 ${currentMonth}/${matchedRebook.day} (${matchedRebook.type})</span>`
+                            : `<span class="text-rose-700 font-bold">尚未補預約其他日期</span>`;
+
+                        item.innerHTML = `
+                            <div>
+                                <span class="font-extrabold text-slate-900">${b.staff.name}</span>
+                                <span class="mx-1 text-slate-300">|</span>
+                                ${statusText}
+                            </div>
+                            <button type="button" onclick="startRebookForStaff('${b.staff.id}', ${activeLotteryDate})" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold transition shadow-2xs">
+                                <i class="fa-solid fa-calendar-plus mr-1"></i>再去預約其他日期
+                            </button>
+                        `;
+                        unluckyListEl.appendChild(item);
+                    });
+                }
+            }
         }
 
         function performAdminBatchLottery() {
